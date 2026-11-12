@@ -1,0 +1,77 @@
+import { useState } from "react";
+import { api } from "../../api";
+import ProgressTrack from "../../components/ProgressTrack";
+import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { useApi, useToast } from "../../hooks/useApi";
+
+export default function StudentLearning() {
+  const enrollments = useApi("/enrollments/");
+  const { msg, flash } = useToast();
+  const [submission, setSubmission] = useState("Сделал задание, приложил результат / PR");
+
+  async function submitTask(taskId) {
+    try {
+      await api(`/tasks/${taskId}/`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "submitted", student_submission: submission }),
+      });
+      flash("Отправлено ментору на ревью");
+      await enrollments.reload();
+    } catch (err) {
+      flash(String(err.message));
+    }
+  }
+
+  if (enrollments.loading) return <LoadingBlock />;
+
+  return (
+    <div className="stack-page">
+      <PageHeader
+        eyebrow="Обучение"
+        title="Задачи от ментора"
+        subtitle="Сдавайте работу, читайте фидбек, дорабатывайте при необходимости."
+      />
+      <Banner>{msg}</Banner>
+      <ErrorText>{enrollments.error}</ErrorText>
+
+      <Panel title="Текст сдачи">
+        <textarea rows={3} value={submission} onChange={(e) => setSubmission(e.target.value)} />
+      </Panel>
+
+      {(enrollments.data || []).length === 0 ? (
+        <Panel><EmptyState title="Нет зачислений" text="Дождитесь выбора ментором или подайте заявку" /></Panel>
+      ) : (
+        (enrollments.data || []).map((en) => (
+          <Panel
+            key={en.id}
+            title={en.request_title}
+            subtitle={`Ментор ${en.mentor_name}`}
+            accent
+            actions={<StatusPill tone="hot">{en.hire_status}</StatusPill>}
+          >
+            <ProgressTrack hireStatus={en.hire_status} taskProgress={en.task_progress} />
+            <ul className="milestones">
+              {(en.tasks || []).length === 0 && <li><span>Задач пока нет</span></li>}
+              {(en.tasks || []).map((t) => (
+                <li key={t.id}>
+                  <span>
+                    <strong>{t.title}</strong> · <em>{t.status}</em>
+                    {t.description ? <p className="hint">{t.description}</p> : null}
+                    {t.feedback?.mentor_comment ? (
+                      <p className="hint">Фидбек: {t.feedback.mentor_comment}</p>
+                    ) : null}
+                  </span>
+                  {["todo", "in_progress", "revision"].includes(t.status) && (
+                    <button className="btn primary" onClick={() => submitTask(t.id)}>
+                      {t.status === "revision" ? "Сдать снова" : "Сдать"}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        ))
+      )}
+    </div>
+  );
+}

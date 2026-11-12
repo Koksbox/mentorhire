@@ -1,0 +1,25 @@
+from django.urls import path
+
+from .views import (
+    AnalyticsAdminView,
+    AnalyticsCompanyView,
+    AnalyticsMentorView,
+    CompanyProfileUpdateView,
+    MeView,
+    MentorProfileUpdateView,
+    MetaChoicesView,
+    RegisterView,
+    StudentProfileUpdateView,
+)
+
+urlpatterns = [
+    path("auth/register/", RegisterView.as_view()),
+    path("me/", MeView.as_view()),
+    path("meta/choices/", MetaChoicesView.as_view()),
+    path("profiles/mentor/", MentorProfileUpdateView.as_view()),
+    path("profiles/company/", CompanyProfileUpdateView.as_view()),
+    path("profiles/student/", StudentProfileUpdateView.as_view()),
+    path("analytics/admin/", AnalyticsAdminView.as_view()),
+    path("analytics/company/", AnalyticsCompanyView.as_view()),
+    path("analytics/mentor/", AnalyticsMentorView.as_view()),
+]
