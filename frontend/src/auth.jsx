@@ -16,9 +16,11 @@ export function AuthProvider({ children }) {
     try {
       const me = await api("/me/");
       setUser(me);
+      return me;
     } catch {
       clearTokens();
       setUser(null);
+      return null;
     } finally {
       setLoading(false);
     }

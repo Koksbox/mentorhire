@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
+import SiteFooter from "./SiteFooter";
 import { useInbox } from "../hooks/useInbox";
 import { ROLE_HOME, ROLE_NAV } from "../navConfig";
 import { useTheme } from "../theme";
@@ -76,7 +77,7 @@ export default function AppShell({ role }) {
               className={({ isActive }) => `bell-btn ${isActive ? "active" : ""}`}
               aria-label="Уведомления"
             >
-              Входящие
+              Уведомления
               {inbox.items.length > 0 && <em>{inbox.items.length}</em>}
             </NavLink>
 
@@ -122,6 +123,7 @@ export default function AppShell({ role }) {
       <main className="main-scroll">
         <Outlet />
       </main>
+      <SiteFooter />
     </div>
   );
 }

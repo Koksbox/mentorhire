@@ -3,19 +3,24 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import ProgressTrack from "../../components/ProgressTrack";
 import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { HIRE_STATUS, TASK_STATUS, labelOf, toneOfStatus } from "../../labels";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function StudentLearning() {
   const { id } = useParams();
   const enrollments = useApi("/enrollments/");
   const { msg, flash } = useToast();
-  const [submission, setSubmission] = useState("Сделал задание, приложил результат / PR");
+  const [submission, setSubmission] = useState("");
 
   async function submitTask(taskId) {
+    if (!submission.trim()) {
+      flash("Напишите, что сдаёте");
+      return;
+    }
     try {
       await api(`/tasks/${taskId}/`, {
         method: "PATCH",
-        body: JSON.stringify({ status: "submitted", student_submission: submission }),
+        body: JSON.stringify({ status: "submitted", student_submission: submission.trim() }),
       });
       flash("Отправлено ментору на ревью");
       await enrollments.reload();
@@ -40,7 +45,7 @@ export default function StudentLearning() {
 
       {id && (
         <Panel title="Текст сдачи">
-          <textarea rows={3} value={submission} onChange={(e) => setSubmission(e.target.value)} />
+          <textarea rows={3} value={submission} onChange={(e) => setSubmission(e.target.value)} placeholder="Что сделано и где лежит результат" />
         </Panel>
       )}
 
@@ -59,7 +64,7 @@ export default function StudentLearning() {
               <li key={en.id}>
                 <div>
                   <strong>{en.request_title}</strong>
-                  <p>Ментор {en.mentor_name} · {en.hire_status}</p>
+                  <p>Ментор {en.mentor_name} · {labelOf(HIRE_STATUS, en.hire_status)}</p>
                 </div>
                 <Link className="btn primary" to={`/student/enrollments/${en.id}`}>Открыть</Link>
               </li>
@@ -73,7 +78,7 @@ export default function StudentLearning() {
             title={en.request_title}
             subtitle={`Ментор ${en.mentor_name}`}
             accent
-            actions={<StatusPill tone="hot">{en.hire_status}</StatusPill>}
+            actions={<StatusPill tone={toneOfStatus("hire", en.hire_status)}>{labelOf(HIRE_STATUS, en.hire_status)}</StatusPill>}
           >
             <ProgressTrack hireStatus={en.hire_status} taskProgress={en.task_progress} />
             <ul className="milestones">
@@ -81,7 +86,7 @@ export default function StudentLearning() {
               {(en.tasks || []).map((t) => (
                 <li key={t.id}>
                   <span>
-                    <strong>{t.title}</strong> · <em>{t.status}</em>
+                    <strong>{t.title}</strong> · <em>{labelOf(TASK_STATUS, t.status)}</em>
                     {t.description ? <p className="hint">{t.description}</p> : null}
                     {t.feedback?.mentor_comment ? (
                       <p className="hint">Фидбек: {t.feedback.mentor_comment}</p>

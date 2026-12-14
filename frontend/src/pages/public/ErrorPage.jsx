@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth";
+import SiteFooter from "../../components/SiteFooter";
 import { ROLE_HOME } from "../../navConfig";
 
 const COPY = {
@@ -23,6 +24,7 @@ export default function ErrorPage({ code = 404 }) {
   const home = user ? ROLE_HOME[user.role] || "/" : "/";
 
   return (
+    <div className="with-footer">
     <div className="error-page">
       <p className="eyebrow">{code}</p>
       <h1>{copy.title}</h1>
@@ -37,6 +39,8 @@ export default function ErrorPage({ code = 404 }) {
           </Link>
         )}
       </div>
+    </div>
+    <SiteFooter />
     </div>
   );
 }

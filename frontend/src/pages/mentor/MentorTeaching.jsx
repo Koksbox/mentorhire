@@ -3,20 +3,25 @@ import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import ProgressTrack from "../../components/ProgressTrack";
 import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { HIRE_STATUS, TASK_STATUS, labelOf, toneOfStatus } from "../../labels";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function MentorTeaching() {
   const { id } = useParams();
   const enrollments = useApi("/enrollments/");
   const { msg, flash } = useToast();
-  const [taskTitle, setTaskTitle] = useState("Практический кейс Django");
-  const [reviewNote, setReviewNote] = useState("Принимаю, хорошая работа");
+  const [taskTitle, setTaskTitle] = useState("");
+  const [reviewNote, setReviewNote] = useState("");
 
   async function addTask(enrollmentId) {
+    if (!taskTitle.trim()) {
+      flash("Напишите название задачи");
+      return;
+    }
     try {
       await api(`/enrollments/${enrollmentId}/tasks/`, {
         method: "POST",
-        body: JSON.stringify({ title: taskTitle, description: "Задание от ментора" }),
+        body: JSON.stringify({ title: taskTitle.trim(), description: "Задание от ментора" }),
       });
       flash("Задача выдана");
       await enrollments.reload();
@@ -72,8 +77,8 @@ export default function MentorTeaching() {
       {id && (
         <Panel title="Шаблоны">
           <div className="row">
-            <label className="field">Новая задача<input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} /></label>
-            <label className="field">Комментарий ревью<input value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} /></label>
+            <label className="field">Новая задача<input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Например: практический кейс" /></label>
+            <label className="field">Комментарий ревью<input value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} placeholder="Что принято или что поправить" /></label>
           </div>
         </Panel>
       )}
@@ -87,7 +92,7 @@ export default function MentorTeaching() {
               <li key={en.id}>
                 <div>
                   <strong>{en.student_name}</strong>
-                  <p>{en.request_title} · {en.hire_status}</p>
+                  <p>{en.request_title} · {labelOf(HIRE_STATUS, en.hire_status)}</p>
                 </div>
                 <Link className="btn primary" to={`/mentor/enrollments/${en.id}`}>Открыть</Link>
               </li>
@@ -103,7 +108,7 @@ export default function MentorTeaching() {
             accent
             actions={
               <div className="actions">
-                <StatusPill tone="hot">{en.hire_status}</StatusPill>
+                <StatusPill tone={toneOfStatus("hire", en.hire_status)}>{labelOf(HIRE_STATUS, en.hire_status)}</StatusPill>
                 <button className="btn" onClick={() => addTask(en.id)}>+ задача</button>
                 {en.hire_status === "training" && (
                   <button className="btn ok" onClick={() => markReady(en.id)}>Готов к компании</button>
@@ -116,7 +121,7 @@ export default function MentorTeaching() {
               {(en.tasks || []).map((t) => (
                 <li key={t.id}>
                   <span>
-                    <strong>{t.title}</strong> · <em>{t.status}</em>
+                    <strong>{t.title}</strong> · <em>{labelOf(TASK_STATUS, t.status)}</em>
                     {t.feedback?.student_submission ? (
                       <p className="hint">Сдал: {t.feedback.student_submission}</p>
                     ) : null}

@@ -18,8 +18,8 @@ export const CONTRACT_STATUS = {
 };
 
 export const MILESTONE_STATUS = {
-  pending: "Ждёт сдачи ментором",
-  submitted: "На подтверждении у компании",
+  pending: "Ещё не сдан",
+  submitted: "Ждёт подтверждения",
   approved: "Оплачен",
   rejected: "Отклонён",
 };
@@ -44,7 +44,7 @@ export const HIRE_STATUS = {
 export const TASK_STATUS = {
   todo: "К выполнению",
   in_progress: "В работе",
-  submitted: "На ревью у ментора",
+  submitted: "На проверке",
   revision: "Нужна доработка",
   done: "Принято",
 };

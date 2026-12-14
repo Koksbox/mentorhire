@@ -6,6 +6,7 @@ import LandingPage from "./pages/public/LandingPage";
 import RegisterPage from "./pages/public/RegisterPage";
 import PasswordResetPage from "./pages/public/PasswordResetPage";
 import ErrorPage from "./pages/public/ErrorPage";
+import LegalPage from "./pages/public/LegalPage";
 
 import CompanyDashboard from "./pages/company/CompanyDashboard";
 import CompanyRequests from "./pages/company/CompanyRequests";
@@ -62,6 +63,7 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/password-reset" element={<PasswordResetPage />} />
+      <Route path="/legal/:slug" element={<LegalPage />} />
       <Route path="/403" element={<ErrorPage code={403} />} />
       <Route path="/404" element={<ErrorPage code={404} />} />
       <Route path="/500" element={<ErrorPage code={500} />} />

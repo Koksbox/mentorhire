@@ -33,7 +33,7 @@ export default function StudentDashboard() {
         title="Обзор"
         subtitle="Заявка ментору → задачи → готовность → решение компании."
         actions={
-          <Link className="btn primary" to="/student/contracts">
+          <Link className="btn" to="/student/contracts">
             Смотреть контракты
           </Link>
         }
@@ -45,9 +45,9 @@ export default function StudentDashboard() {
 
       <StatGrid
         items={[
-          { value: enrollmentList.length, label: "Активных обучений" },
-          { value: openTasks.length, label: "Открытых задач" },
-          { value: available.length, label: "Доступных контрактов" },
+          { value: enrollmentList.length, label: "Активных обучений", to: "/student/enrollments" },
+          { value: openTasks.length, label: "Открытых задач", to: "/student/enrollments" },
+          { value: available.length, label: "Доступных контрактов", to: "/student/contracts" },
         ]}
       />
 

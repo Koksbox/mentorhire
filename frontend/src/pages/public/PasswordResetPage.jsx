@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
+import SiteFooter from "../../components/SiteFooter";
 
 export default function PasswordResetPage() {
   return (
+    <div className="with-footer">
     <div className="login-layout">
       <section className="login-hero">
         <p className="eyebrow">Доступ</p>
@@ -19,6 +21,8 @@ export default function PasswordResetPage() {
           </Link>
         </div>
       </section>
+    </div>
+    <SiteFooter />
     </div>
   );
 }

@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { api, login } from "../../api";
 import { useAuth } from "../../auth";
+import SiteFooter from "../../components/SiteFooter";
+import { ROLE_HOME } from "../../navConfig";
 
 const ROLES = [
   { value: "company", label: "Компания" },
@@ -11,6 +13,7 @@ const ROLES = [
 
 export default function RegisterPage() {
   const { user, refreshMe } = useAuth();
+  const navigate = useNavigate();
   const [form, setForm] = useState({
     username: "",
     email: "",
@@ -19,10 +22,14 @@ export default function RegisterPage() {
     display_name: "",
     company_name: "",
   });
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/" replace />;
+  useEffect(() => {
+    if (!user?.role) return;
+    navigate(ROLE_HOME[user.role] || "/", { replace: true });
+  }, [user, navigate]);
 
   function set(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -30,8 +37,12 @@ export default function RegisterPage() {
 
   async function onSubmit(e) {
     e.preventDefault();
-    setBusy(true);
     setError("");
+    if (!consent) {
+      setError("Отметьте согласие на обработку персональных данных.");
+      return;
+    }
+    setBusy(true);
     try {
       await api("/auth/register/", {
         method: "POST",
@@ -54,6 +65,7 @@ export default function RegisterPage() {
   }
 
   return (
+    <div className="with-footer">
     <div className="login-layout">
       <section className="login-hero">
         <p className="eyebrow">Новый кабинет</p>
@@ -106,6 +118,13 @@ export default function RegisterPage() {
             required
           />
         </label>
+        <label className="consent">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+          <span>
+            Даю <Link to="/legal/consent">согласие</Link> на обработку персональных данных и принимаю{" "}
+            <Link to="/legal/terms">соглашение</Link>.
+          </span>
+        </label>
         {error && <p className="error">{error}</p>}
         <button className="btn primary" disabled={busy}>
           {busy ? "Создаём…" : "Зарегистрироваться"}
@@ -114,6 +133,8 @@ export default function RegisterPage() {
           Уже есть кабинет? <Link to="/login">Войти</Link>
         </p>
       </form>
+    </div>
+    <SiteFooter />
     </div>
   );
 }

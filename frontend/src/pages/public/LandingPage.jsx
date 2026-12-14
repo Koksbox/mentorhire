@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
 import { useAuth } from "../../auth";
+import SiteFooter from "../../components/SiteFooter";
 import { ROLE_HOME } from "../../navConfig";
 import { useTheme } from "../../theme";
 
@@ -108,7 +109,7 @@ export default function LandingPage() {
   if (loading) return <div className="boot-screen">Загрузка MentorHire…</div>;
 
   return (
-    <div className="public-page" id="top">
+    <div className="public-page landing-page" id="top">
       <header className="public-bar">
         <a className="public-logo" href="#top">
           MentorHire
@@ -225,20 +226,7 @@ export default function LandingPage() {
         </ul>
       </section>
 
-      <footer className="public-footer">
-        <strong>MentorHire</strong>
-        <p>Вход и регистрация открывают кабинет выбранной роли.</p>
-        {!user && (
-          <div className="actions">
-            <Link className="btn" to="/login">
-              Войти
-            </Link>
-            <Link className="btn primary" to="/register">
-              Регистрация
-            </Link>
-          </div>
-        )}
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -31,7 +31,7 @@ export default function MentorDashboard() {
         title="Обзор"
         subtitle="Вы выбираете студентов, ведёте обучение и сдаёте этапы компании на оплату."
         actions={
-          <Link className="btn primary" to="/mentor/students">
+          <Link className="btn" to="/mentor/students">
             Пул студентов
           </Link>
         }
@@ -43,10 +43,10 @@ export default function MentorDashboard() {
 
       <StatGrid
         items={[
-          { value: analytics.data?.contracts ?? "—", label: "Контрактов" },
-          { value: analytics.data?.active_enrollments ?? "—", label: "Студентов" },
-          { value: analytics.data?.earnings ?? "—", label: "Заработок" },
-          { value: pendingReview.length, label: "На ревью" },
+          { value: analytics.data?.contracts ?? "—", label: "Контрактов", to: "/mentor/contracts" },
+          { value: analytics.data?.active_enrollments ?? "—", label: "Студентов", to: "/mentor/enrollments" },
+          { value: analytics.data?.earnings ?? "—", label: "Заработок", to: "/mentor/analytics" },
+          { value: pendingReview.length, label: "На проверке", to: "/mentor/enrollments" },
         ]}
       />
 

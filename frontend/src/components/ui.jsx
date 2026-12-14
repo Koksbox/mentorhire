@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 export function PageHeader({ eyebrow, title, subtitle, actions }) {
   return (
     <header className="page-header">
@@ -14,12 +16,21 @@ export function PageHeader({ eyebrow, title, subtitle, actions }) {
 export function StatGrid({ items }) {
   return (
     <section className="stats">
-      {items.map((item) => (
-        <div key={item.label}>
-          <strong>{item.value}</strong>
-          <span>{item.label}</span>
-        </div>
-      ))}
+      {items.map((item) => {
+        const body = (
+          <>
+            <strong>{item.value}</strong>
+            <span>{item.label}</span>
+          </>
+        );
+        return item.to ? (
+          <Link key={item.label} to={item.to}>
+            {body}
+          </Link>
+        ) : (
+          <div key={item.label}>{body}</div>
+        );
+      })}
     </section>
   );
 }

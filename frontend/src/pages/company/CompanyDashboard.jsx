@@ -50,7 +50,7 @@ export default function CompanyDashboard() {
         title="Обзор"
         subtitle="Один поток: запрос → ментор → оплата этапов → кандидаты → найм."
         actions={
-          <Link className="btn primary" to="/company/requests/new">
+          <Link className="btn" to="/company/requests/new">
             Новый запрос
           </Link>
         }
@@ -63,10 +63,10 @@ export default function CompanyDashboard() {
 
       <StatGrid
         items={[
-          { value: analytics.data?.contracts_active ?? "—", label: "Активных контрактов" },
-          { value: analytics.data?.students_trained ?? "—", label: "Кандидатов в пайплайне" },
-          { value: waitingPay.length, label: "Ждут вашей оплаты" },
-          { value: readyCandidates.length, label: "Готовы к найму" },
+          { value: analytics.data?.contracts_active ?? "—", label: "Активных контрактов", to: "/company/contracts" },
+          { value: analytics.data?.students_trained ?? "—", label: "Кандидатов в пайплайне", to: "/company/candidates" },
+          { value: waitingPay.length, label: "Ждут вашей оплаты", to: "/company/contracts" },
+          { value: readyCandidates.length, label: "Готовы к найму", to: "/company/candidates" },
         ]}
       />
 

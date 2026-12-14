@@ -70,7 +70,7 @@ export const MENTOR_PATH = [
   { id: "students", label: "Студенты", hint: "Выбор из пула", to: "/mentor/students" },
   { id: "teach", label: "Обучение", hint: "Задачи и ревью", to: "/mentor/teaching" },
   { id: "milestone", label: "Сдача этапа", hint: "Компании на оплату", to: "/mentor/contracts" },
-  { id: "pay", label: "Выплата", hint: "После approve", to: "/mentor/earnings" },
+  { id: "pay", label: "Выплата", hint: "После подтверждения", to: "/mentor/analytics" },
 ];
 
 export const STUDENT_PATH = [
