@@ -975,8 +975,224 @@ a { color: inherit; text-decoration: none; }
   margin-top: 0;
 }
 
+.bell-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 0.2rem 0.15rem;
+}
+
+.bell-btn.active,
+.bell-btn:hover { color: var(--ink); }
+
+.bell-btn em {
+  font-style: normal;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.25rem;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.7rem;
+  display: inline-grid;
+  place-items: center;
+}
+
+.public-page { min-height: 100vh; }
+
+.public-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  padding: 0.55rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.public-logo {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.public-nav {
+  display: flex;
+  gap: 1.1rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.public-nav a:hover { color: var(--ink); }
+
+.public-hero,
+.public-section,
+.public-footer {
+  width: min(1080px, 100%);
+  margin: 0 auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+.public-hero {
+  padding-top: 4.2rem;
+  padding-bottom: 2.5rem;
+  display: grid;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.public-hero h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  max-width: 18ch;
+  line-height: 1.15;
+}
+
+.public-section {
+  padding-top: 2.75rem;
+  padding-bottom: 0.5rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.public-section h2 {
+  font-size: 1.45rem;
+}
+
+.public-grid,
+.public-steps {
+  display: grid;
+  gap: 1rem;
+}
+
+.public-grid { grid-template-columns: repeat(3, 1fr); }
+
+.public-steps { grid-template-columns: repeat(4, 1fr); }
+
+.public-grid article,
+.public-steps article,
+.public-grid blockquote {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 1rem;
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+}
+
+.public-grid p,
+.public-steps p,
+.public-grid blockquote p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.public-grid h3,
+.public-steps h3 {
+  font-size: 1rem;
+}
+
+.public-grid blockquote footer {
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+
+.public-faq {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 0 1rem;
+}
+
+.public-footer {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  padding-bottom: 2.5rem;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.public-footer p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.error-page {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.8rem;
+  width: min(640px, calc(100% - 2.5rem));
+  margin: 0 auto;
+}
+
+.error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.error-row .error { margin: 0; }
+
+.modal-back {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  z-index: 40;
+}
+
+.modal {
+  width: min(480px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.skill-tree,
+.skill-tree ul {
+  list-style: none;
+  margin: 0;
+  padding-left: 0.9rem;
+}
+
+.skill-tree-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
 @media (max-width: 900px) {
-  .login-layout { grid-template-columns: 1fr; }
+  .login-layout, .public-grid, .public-steps { grid-template-columns: 1fr; }
+  .public-nav { display: none; }
+  .public-bar .theme-toggle { display: none; }
   .login-hero { border-right: 0; border-bottom: 1px solid var(--line); padding: 3rem 1.25rem 1.5rem; }
 }
 

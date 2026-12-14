@@ -41,11 +41,17 @@ export default function AdminDashboard() {
               </li>
             ))}
           </ul>
-          <Link className="btn" to="/admin/ledger" style={{ marginTop: "0.75rem" }}>Весь ledger</Link>
+          <div className="actions" style={{ marginTop: "0.75rem" }}>
+            <Link className="btn" to="/admin/ledger">Весь ledger</Link>
+            <Link className="btn" to="/admin/analytics/gmv">GMV</Link>
+          </div>
         </Panel>
         <Panel title="Споры">
           <p className="hint">Открыто: {(disputes.data || []).filter((d) => d.status === "open").length}</p>
-          <Link className="btn" to="/admin/disputes">Перейти</Link>
+          <div className="actions">
+            <Link className="btn" to="/admin/disputes">Споры</Link>
+            <Link className="btn" to="/admin/users">Пользователи</Link>
+          </div>
         </Panel>
       </div>
     </div>

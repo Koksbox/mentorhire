@@ -1,12 +1,20 @@
 from rest_framework import serializers
 
 from .models import ProfileSkill, Skill
+from .services import make_slug
 
 
 class SkillSerializer(serializers.ModelSerializer):
+    slug = serializers.SlugField(required=False, allow_blank=True)
+
     class Meta:
         model = Skill
         fields = ("id", "name", "slug", "parent", "description")
+
+    def create(self, validated_data):
+        slug = (validated_data.get("slug") or "").strip()
+        validated_data["slug"] = slug or make_slug(validated_data["name"])
+        return super().create(validated_data)
 
 
 class ProfileSkillSerializer(serializers.ModelSerializer):

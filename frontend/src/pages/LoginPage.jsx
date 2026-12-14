@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { login } from "../api";
 import { useAuth } from "../auth";
 import { useTheme } from "../theme";
@@ -69,6 +69,13 @@ export default function LoginPage() {
         <button className="btn primary" disabled={busy}>
           {busy ? "Входим…" : "Войти"}
         </button>
+        <p className="hint">
+          <Link to="/register">Регистрация</Link>
+          {" · "}
+          <Link to="/password-reset">Забыли пароль</Link>
+          {" · "}
+          <Link to="/">На главную</Link>
+        </p>
         <p className="hint">Быстрый вход для демо защиты:</p>
         <div className="demo-row">
           {DEMOS.map((d) => (

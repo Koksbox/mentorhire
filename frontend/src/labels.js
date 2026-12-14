@@ -10,6 +10,7 @@ export const REQUEST_STATUS = {
 
 export const CONTRACT_STATUS = {
   draft: "Черновик",
+  pending_mentor: "Ждёт ментора",
   active: "Активен",
   completed: "Завершён",
   disputed: "Спор",

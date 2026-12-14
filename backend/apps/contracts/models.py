@@ -44,6 +44,27 @@ class TrainingRequest(models.Model):
         help_text="Критерий успеха: пет-проект, mock-интервью, оффер…",
     )
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["company", "status"], name="req_company_status_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(check=models.Q(budget__gte=0), name="request_budget_nonneg"),
+            models.CheckConstraint(check=models.Q(headcount__gte=1), name="request_headcount_positive"),
+            models.CheckConstraint(
+                check=models.Q(entry_level__gte=1, entry_level__lte=5),
+                name="request_entry_level_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(target_level__gte=1, target_level__lte=5),
+                name="request_target_level_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(status__in=["open", "matched", "closed", "cancelled"]),
+                name="request_status_known",
+            ),
+        ]
+
     def __str__(self):
         return self.title
 
@@ -77,6 +98,23 @@ class TrainingContract(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     activated_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["company", "status"], name="contract_company_status_idx"),
+            models.Index(fields=["mentor", "status"], name="contract_mentor_status_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(check=models.Q(total_amount__gte=0), name="contract_amount_nonneg"),
+            models.CheckConstraint(
+                check=models.Q(platform_fee_rate__gte=0, platform_fee_rate__lte=1),
+                name="contract_fee_rate_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(status__in=["draft", "pending_mentor", "active", "completed", "cancelled"]),
+                name="contract_status_known",
+            ),
+        ]
 
     def clean(self):
         milestones_sum = self.milestones.aggregate(total=Sum("amount"))["total"]
@@ -112,6 +150,14 @@ class ContractMilestone(models.Model):
     class Meta:
         ordering = ["order", "id"]
         unique_together = ("contract", "order")
+        constraints = [
+            models.CheckConstraint(check=models.Q(amount__gte=0), name="milestone_amount_nonneg"),
+            models.CheckConstraint(check=models.Q(order__gte=1), name="milestone_order_positive"),
+            models.CheckConstraint(
+                check=models.Q(status__in=["pending", "submitted", "approved", "disputed", "released"]),
+                name="milestone_status_known",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.contract_id}:{self.order} {self.title}"
@@ -141,6 +187,12 @@ class StudentApplication(models.Model):
 
     class Meta:
         unique_together = ("contract", "student")
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(status__in=["applied", "selected", "rejected", "withdrawn"]),
+                name="application_status_known",
+            ),
+        ]
 
     def __str__(self):
         return f"App {self.student_id} → contract {self.contract_id}"
@@ -187,6 +239,19 @@ class Enrollment(models.Model):
 
     class Meta:
         unique_together = ("contract", "student")
+        indexes = [
+            models.Index(fields=["mentor", "status"], name="enroll_mentor_status_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(status__in=["active", "completed", "dropped"]),
+                name="enrollment_status_known",
+            ),
+            models.CheckConstraint(
+                check=models.Q(hire_status__in=["training", "ready", "interview", "offered", "hired", "rejected"]),
+                name="enrollment_hire_status_known",
+            ),
+        ]
 
     def __str__(self):
         return f"Enrollment {self.student_id} @ {self.contract_id}"
@@ -222,6 +287,14 @@ class Task(models.Model):
     due_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.TODO)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(status__in=["todo", "in_progress", "submitted", "done", "revision"]),
+                name="task_status_known",
+            ),
+        ]
 
     def __str__(self):
         return self.title

@@ -21,6 +21,16 @@ class User(AbstractUser):
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.STUDENT)
     display_name = models.CharField(max_length=120, blank=True)
 
+    class Meta:
+        verbose_name = "user"
+        verbose_name_plural = "users"
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(role__in=["company", "mentor", "student", "admin"]),
+                name="user_role_known",
+            ),
+        ]
+
     def __str__(self):
         return self.display_name or self.username
 
@@ -84,6 +94,18 @@ class CompanyProfile(models.Model):
         blank=True,
         help_text="Какого ментора ищете: опыт, стиль, стек",
     )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(entry_level__gte=1, entry_level__lte=5),
+                name="company_entry_level_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(target_level__gte=1, target_level__lte=5),
+                name="company_target_level_range",
+            ),
+        ]
 
     def __str__(self):
         return self.company_name
@@ -160,6 +182,27 @@ class MentorProfile(models.Model):
         help_text="Какие запросы компаний интересны",
     )
 
+    class Meta:
+        constraints = [
+            models.CheckConstraint(check=models.Q(capacity__gte=1), name="mentor_capacity_positive"),
+            models.CheckConstraint(
+                check=models.Q(rating__gte=0, rating__lte=5),
+                name="mentor_rating_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(student_min_level__gte=1, student_min_level__lte=5),
+                name="mentor_min_level_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(student_max_level__gte=1, student_max_level__lte=5),
+                name="mentor_max_level_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(outcome_level__gte=1, outcome_level__lte=5),
+                name="mentor_outcome_level_range",
+            ),
+        ]
+
     def __str__(self):
         return f"Mentor: {self.user}"
 
@@ -234,6 +277,22 @@ class StudentProfile(models.Model):
     )
     languages = models.CharField(max_length=120, blank=True, default="Русский")
     motivation = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(current_level__gte=1, current_level__lte=5),
+                name="student_current_level_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(desired_level__gte=1, desired_level__lte=5),
+                name="student_desired_level_range",
+            ),
+            models.CheckConstraint(
+                check=models.Q(availability_hours__gte=1, availability_hours__lte=60),
+                name="student_hours_range",
+            ),
+        ]
 
     def __str__(self):
         return f"Student: {self.user}"

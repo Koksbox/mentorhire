@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor Admin as Администратор
+    participant UI as AdminGmvPage
+    participant API as ReportService API
+    participant Svc as ReportService
+    participant DB as База данных
+
+    Admin->>UI: Открывает GMV и задаёт период
+    UI->>API: GET /analytics/gmv/?from=&to=
+    API->>Svc: gmv_by_month(user, period)
+    alt роль не admin
+        Svc-->>API: отказ
+        API-->>UI: 403
+        UI-->>Admin: Экран «Нет доступа»
+    else период некорректен
+        Svc-->>API: отказ
+        API-->>UI: 400
+        UI-->>Admin: Сообщение, отчёт не строится
+    else период принят
+        Svc->>DB: SELECT SUM release и fee GROUP BY месяц
+        Svc->>DB: SELECT COUNT контрактов
+        DB-->>Svc: агрегаты
+        Svc-->>API: JSON отчёта
+        API-->>UI: 200
+        UI-->>Admin: Итоги и таблица по месяцам
+        Admin->>UI: Экспорт ledger
+        UI->>API: GET /analytics/ledger/?format=csv
+        API->>Svc: ledger_csv(filters)
+        Svc->>DB: SELECT транзакций по фильтрам
+        DB-->>Svc: строки
+        Svc-->>API: CSV
+        API-->>UI: 200 text/csv
+        UI-->>Admin: Файл выгрузки
+    end

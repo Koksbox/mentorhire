@@ -1,0 +1,138 @@
+erDiagram
+    USER ||--o| COMPANY_PROFILE : profile
+    USER ||--o| MENTOR_PROFILE : profile
+    USER ||--o| STUDENT_PROFILE : profile
+    USER ||--o{ TRAINING_REQUEST : company
+    USER ||--o{ TRAINING_CONTRACT : company
+    USER ||--o{ TRAINING_CONTRACT : mentor
+    TRAINING_REQUEST ||--o{ TRAINING_CONTRACT : request
+    SKILL ||--o{ SKILL : parent
+    USER ||--o{ PROFILE_SKILL : user_skills
+    TRAINING_REQUEST ||--o{ PROFILE_SKILL : request_skills
+    SKILL ||--o{ PROFILE_SKILL : skill
+    TRAINING_CONTRACT ||--|{ CONTRACT_MILESTONE : milestones
+    TRAINING_CONTRACT ||--|| ESCROW_ACCOUNT : escrow
+    TRAINING_CONTRACT ||--o{ ESCROW_TRANSACTION : ledger
+    CONTRACT_MILESTONE ||--o{ ESCROW_TRANSACTION : payout
+    USER ||--o{ ESCROW_TRANSACTION : actor
+    TRAINING_CONTRACT ||--o{ STUDENT_APPLICATION : applications
+    USER ||--o{ STUDENT_APPLICATION : student
+    TRAINING_CONTRACT ||--o{ ENROLLMENT : enrollments
+    USER ||--o{ ENROLLMENT : student
+    USER ||--o{ ENROLLMENT : mentor
+    ENROLLMENT ||--o{ TASK : tasks
+    TASK ||--|| TASK_FEEDBACK : feedback
+    TRAINING_CONTRACT ||--o{ DISPUTE : disputes
+    CONTRACT_MILESTONE ||--o{ DISPUTE : milestone
+    USER ||--o{ DISPUTE : opened_by
+    TRAINING_CONTRACT ||--o{ PLATFORM_DOCUMENT : documents
+    ENROLLMENT ||--o{ PLATFORM_DOCUMENT : documents
+    PLATFORM_DOCUMENT ||--o{ DOCUMENT_SIGNATURE : signatures
+    USER ||--o{ DOCUMENT_SIGNATURE : signer
+
+    USER {
+        bigint id PK
+        string username UK
+        string password
+        string role
+        bool is_active
+    }
+    COMPANY_PROFILE {
+        bigint id PK
+        bigint user_id FK
+        string company_name
+    }
+    MENTOR_PROFILE {
+        bigint id PK
+        bigint user_id FK
+        int capacity
+        decimal rating
+    }
+    STUDENT_PROFILE {
+        bigint id PK
+        bigint user_id FK
+        int current_level
+        int desired_level
+    }
+    SKILL {
+        bigint id PK
+        string slug UK
+        bigint parent_id FK
+    }
+    PROFILE_SKILL {
+        bigint id PK
+        bigint user_id FK
+        bigint training_request_id FK
+        bigint skill_id FK
+        int level
+    }
+    TRAINING_REQUEST {
+        bigint id PK
+        bigint company_id FK
+        decimal budget
+        string status
+    }
+    TRAINING_CONTRACT {
+        bigint id PK
+        bigint request_id FK
+        bigint company_id FK
+        bigint mentor_id FK
+        decimal total_amount
+    }
+    CONTRACT_MILESTONE {
+        bigint id PK
+        bigint contract_id FK
+        int order
+        decimal amount
+    }
+    STUDENT_APPLICATION {
+        bigint id PK
+        bigint contract_id FK
+        bigint student_id FK
+        string status
+    }
+    ENROLLMENT {
+        bigint id PK
+        bigint contract_id FK
+        bigint student_id FK
+        bigint mentor_id FK
+    }
+    TASK {
+        bigint id PK
+        bigint enrollment_id FK
+        string status
+    }
+    TASK_FEEDBACK {
+        bigint id PK
+        bigint task_id FK
+    }
+    ESCROW_ACCOUNT {
+        bigint id PK
+        bigint contract_id FK
+        decimal held_amount
+        string status
+    }
+    ESCROW_TRANSACTION {
+        bigint id PK
+        string event_id UK
+        bigint contract_id FK
+        string tx_type
+    }
+    DISPUTE {
+        bigint id PK
+        bigint contract_id FK
+        bigint opened_by_id FK
+        string status
+    }
+    PLATFORM_DOCUMENT {
+        bigint id PK
+        bigint contract_id FK
+        string doc_type
+        string status
+    }
+    DOCUMENT_SIGNATURE {
+        bigint id PK
+        bigint document_id FK
+        bigint signer_id FK
+        string status
+    }

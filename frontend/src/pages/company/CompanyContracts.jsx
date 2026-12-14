@@ -8,18 +8,23 @@ import {
   labelOf,
   toneOfStatus,
 } from "../../labels";
-import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function CompanyContracts() {
   const contracts = useApi("/contracts/");
   const { msg, flash } = useToast();
   const [busy, setBusy] = useState(null);
+  const [status, setStatus] = useState("all");
 
   async function approve(id) {
     setBusy(id);
     try {
-      await api(`/milestones/${id}/approve/`, { method: "POST", body: "{}" });
+      if (!window.confirm("Подтвердить выплату по этапу? Средства уйдут ментору.")) return;
+      await api(`/milestones/${id}/approve/`, {
+        method: "POST",
+        body: JSON.stringify({ event_id: crypto.randomUUID() }),
+      });
       flash(`Этап #${id} оплачен — средства ушли ментору`);
       await contracts.reload();
     } catch (err) {
@@ -31,7 +36,7 @@ export default function CompanyContracts() {
 
   if (contracts.loading) return <LoadingBlock />;
 
-  const list = contracts.data || [];
+  const list = (contracts.data || []).filter((item) => status === "all" || item.status === status);
   const waiting = list.flatMap((c) => (c.milestones || []).filter((m) => m.status === "submitted")).length;
 
   return (
@@ -42,7 +47,17 @@ export default function CompanyContracts() {
         subtitle="Подтверждаете этапы — деньги уходят ментору. Задачи студентов здесь не правятся."
       />
       <Banner>{msg}</Banner>
-      <ErrorText>{contracts.error}</ErrorText>
+      <ErrorText onRetry={contracts.reload}>{contracts.error}</ErrorText>
+      <FilterChips
+        value={status}
+        onChange={setStatus}
+        options={[
+          { value: "all", label: "Все" },
+          { value: "active", label: "Активные" },
+          { value: "completed", label: "Завершённые" },
+          { value: "cancelled", label: "Отменённые" },
+        ]}
+      />
 
       {waiting > 0 && (
         <p className="inline-callout">
@@ -66,9 +81,12 @@ export default function CompanyContracts() {
             subtitle={`Ментор ${c.mentor_name} · ${labelOf(ESCROW_STATUS, c.escrow_status)} · удержано ${c.escrow_held}`}
             accent={c.status === "active"}
             actions={
-              <StatusPill tone={toneOfStatus("contract", c.status)}>
-                {labelOf(CONTRACT_STATUS, c.status)}
-              </StatusPill>
+              <div className="actions">
+                <StatusPill tone={toneOfStatus("contract", c.status)}>
+                  {labelOf(CONTRACT_STATUS, c.status)}
+                </StatusPill>
+                <Link className="btn" to={`/company/contracts/${c.id}`}>Карточка</Link>
+              </div>
             }
           >
             <ul className="milestones">

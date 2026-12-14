@@ -24,6 +24,27 @@ class EscrowAccount(models.Model):
     status = models.CharField(max_length=30, choices=Status.choices, default=Status.EMPTY)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        constraints = [
+            models.CheckConstraint(check=models.Q(funded_amount__gte=0), name="escrow_funded_nonneg"),
+            models.CheckConstraint(check=models.Q(held_amount__gte=0), name="escrow_held_nonneg"),
+            models.CheckConstraint(check=models.Q(released_amount__gte=0), name="escrow_released_nonneg"),
+            models.CheckConstraint(check=models.Q(refunded_amount__gte=0), name="escrow_refunded_nonneg"),
+            models.CheckConstraint(
+                check=models.Q(
+                    status__in=[
+                        "empty",
+                        "funded",
+                        "partially_released",
+                        "released",
+                        "refunded",
+                        "frozen",
+                    ]
+                ),
+                name="escrow_status_known",
+            ),
+        ]
+
     def __str__(self):
         return f"Escrow contract={self.contract_id} {self.status}"
 
@@ -77,6 +98,18 @@ class EscrowTransaction(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["contract", "tx_type"], name="escrow_tx_contract_type_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(check=models.Q(amount__gte=0), name="escrow_tx_amount_nonneg"),
+            models.CheckConstraint(check=models.Q(platform_fee__gte=0), name="escrow_tx_fee_nonneg"),
+            models.CheckConstraint(check=models.Q(mentor_payout__gte=0), name="escrow_tx_payout_nonneg"),
+            models.CheckConstraint(
+                check=models.Q(tx_type__in=["fund", "release", "refund", "fee", "adjustment"]),
+                name="escrow_tx_type_known",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.tx_type} {self.amount} [{self.status}]"

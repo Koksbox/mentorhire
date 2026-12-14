@@ -45,9 +45,15 @@ class TrainingRequestListCreateView(generics.ListCreateAPIView):
         return super().get_permissions()
 
 
-class TrainingRequestDetailView(generics.RetrieveAPIView):
+class TrainingRequestDetailView(generics.RetrieveUpdateAPIView):
     serializer_class = TrainingRequestSerializer
     queryset = TrainingRequest.objects.all()
+
+    def update(self, request, *args, **kwargs):
+        obj = self.get_object()
+        if request.user.role != User.Role.COMPANY or obj.company_id != request.user.id:
+            return Response({"detail": "Forbidden"}, status=403)
+        return super().update(request, *args, **kwargs)
 
 
 class SelectMentorView(APIView):
@@ -171,7 +177,19 @@ class ApplicationListView(generics.ListAPIView):
     serializer_class = StudentApplicationSerializer
 
     def get_queryset(self):
-        return StudentApplication.objects.filter(contract_id=self.kwargs["pk"]).select_related("student")
+        return StudentApplication.objects.filter(contract_id=self.kwargs["pk"]).select_related(
+            "student", "contract__request", "contract__company", "contract__mentor"
+        )
+
+
+class MyApplicationsView(generics.ListAPIView):
+    serializer_class = StudentApplicationSerializer
+    permission_classes = [IsStudent]
+
+    def get_queryset(self):
+        return StudentApplication.objects.filter(student=self.request.user).select_related(
+            "student", "contract__request", "contract__company", "contract__mentor"
+        ).order_by("-applied_at")
 
 
 class EnrollmentListView(generics.ListAPIView):

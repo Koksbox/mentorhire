@@ -1,17 +1,23 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import AppShell from "./components/AppShell";
 import { useAuth } from "./auth";
-import { ROLE_HOME } from "./navConfig";
 import LoginPage from "./pages/LoginPage";
+import LandingPage from "./pages/public/LandingPage";
+import RegisterPage from "./pages/public/RegisterPage";
+import PasswordResetPage from "./pages/public/PasswordResetPage";
+import ErrorPage from "./pages/public/ErrorPage";
 
 import CompanyDashboard from "./pages/company/CompanyDashboard";
 import CompanyRequests from "./pages/company/CompanyRequests";
+import CompanyRequestForm from "./pages/company/CompanyRequestForm";
 import CompanyMatch from "./pages/company/CompanyMatch";
 import CompanyContracts from "./pages/company/CompanyContracts";
+import CompanyAnalytics from "./pages/company/CompanyAnalytics";
 import CompanyCandidates from "./pages/company/CompanyCandidates";
 import CompanyProfile from "./pages/company/CompanyProfile";
 
 import MentorDashboard from "./pages/mentor/MentorDashboard";
+import MentorRequests from "./pages/mentor/MentorRequests";
 import MentorContracts from "./pages/mentor/MentorContracts";
 import MentorStudents from "./pages/mentor/MentorStudents";
 import MentorTeaching from "./pages/mentor/MentorTeaching";
@@ -20,39 +26,45 @@ import MentorProfile from "./pages/mentor/MentorProfile";
 
 import StudentDashboard from "./pages/student/StudentDashboard";
 import StudentOpportunities from "./pages/student/StudentOpportunities";
+import StudentApplications from "./pages/student/StudentApplications";
 import StudentLearning from "./pages/student/StudentLearning";
 import StudentCareer from "./pages/student/StudentCareer";
 import StudentProfile from "./pages/student/StudentProfile";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminSkills from "./pages/admin/AdminSkills";
 import AdminLedger from "./pages/admin/AdminLedger";
 import AdminDisputes from "./pages/admin/AdminDisputes";
+import AdminGmv from "./pages/admin/AdminGmv";
+import AdminProfile from "./pages/admin/AdminProfile";
 
 import DocumentsPage from "./pages/shared/DocumentsPage";
 import FaqPage from "./pages/shared/FaqPage";
+import SkillsPage from "./pages/shared/SkillsPage";
+import NotificationsPage from "./pages/shared/NotificationsPage";
+import ContractDetail from "./pages/shared/ContractDetail";
 
 function Guard({ role, children }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="boot-screen">Загрузка MentorHire…</div>;
   if (!user) return <Navigate to="/login" replace />;
   if (role && user.role !== role && user.role !== "admin") {
-    return <Navigate to={ROLE_HOME[user.role] || "/login"} replace />;
+    return <Navigate to="/403" replace />;
   }
   return children;
-}
-
-function HomeRedirect() {
-  const { user, loading } = useAuth();
-  if (loading) return <div className="boot-screen">Загрузка MentorHire…</div>;
-  if (!user) return <Navigate to="/login" replace />;
-  return <Navigate to={ROLE_HOME[user.role] || "/login"} replace />;
 }
 
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/" element={<HomeRedirect />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/password-reset" element={<PasswordResetPage />} />
+      <Route path="/403" element={<ErrorPage code={403} />} />
+      <Route path="/404" element={<ErrorPage code={404} />} />
+      <Route path="/500" element={<ErrorPage code={500} />} />
 
       <Route
         path="/company"
@@ -64,10 +76,16 @@ export default function App() {
       >
         <Route index element={<CompanyDashboard />} />
         <Route path="requests" element={<CompanyRequests />} />
+        <Route path="requests/new" element={<CompanyRequestForm />} />
+        <Route path="requests/:id/edit" element={<CompanyRequestForm />} />
+        <Route path="requests/:id" element={<CompanyMatch />} />
         <Route path="requests/:id/match" element={<CompanyMatch />} />
         <Route path="contracts" element={<CompanyContracts />} />
+        <Route path="contracts/:id" element={<ContractDetail role="company" />} />
         <Route path="candidates" element={<CompanyCandidates />} />
+        <Route path="analytics" element={<CompanyAnalytics />} />
         <Route path="documents" element={<DocumentsPage roleLabel="Компания" />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="faq" element={<FaqPage audience="company" title="FAQ для компании" />} />
         <Route path="profile" element={<CompanyProfile />} />
       </Route>
@@ -81,11 +99,19 @@ export default function App() {
         }
       >
         <Route index element={<MentorDashboard />} />
+        <Route path="skills" element={<SkillsPage role="mentor" />} />
+        <Route path="requests" element={<MentorRequests />} />
         <Route path="contracts" element={<MentorContracts />} />
+        <Route path="contracts/:id" element={<ContractDetail role="mentor" />} />
+        <Route path="contracts/:id/students" element={<MentorStudents />} />
         <Route path="students" element={<MentorStudents />} />
-        <Route path="teaching" element={<MentorTeaching />} />
-        <Route path="earnings" element={<MentorEarnings />} />
+        <Route path="enrollments" element={<MentorTeaching />} />
+        <Route path="enrollments/:id" element={<MentorTeaching />} />
+        <Route path="teaching" element={<Navigate to="/mentor/enrollments" replace />} />
+        <Route path="analytics" element={<MentorEarnings />} />
+        <Route path="earnings" element={<Navigate to="/mentor/analytics" replace />} />
         <Route path="documents" element={<DocumentsPage roleLabel="Ментор" />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="faq" element={<FaqPage audience="mentor" title="FAQ для ментора" />} />
         <Route path="profile" element={<MentorProfile />} />
       </Route>
@@ -99,10 +125,16 @@ export default function App() {
         }
       >
         <Route index element={<StudentDashboard />} />
-        <Route path="opportunities" element={<StudentOpportunities />} />
-        <Route path="learning" element={<StudentLearning />} />
+        <Route path="skills" element={<SkillsPage role="student" />} />
+        <Route path="contracts" element={<StudentOpportunities />} />
+        <Route path="opportunities" element={<Navigate to="/student/contracts" replace />} />
+        <Route path="applications" element={<StudentApplications />} />
+        <Route path="enrollments" element={<StudentLearning />} />
+        <Route path="enrollments/:id" element={<StudentLearning />} />
+        <Route path="learning" element={<Navigate to="/student/enrollments" replace />} />
         <Route path="career" element={<StudentCareer />} />
         <Route path="documents" element={<DocumentsPage roleLabel="Студент" />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="faq" element={<FaqPage audience="student" title="FAQ для студента" />} />
         <Route path="profile" element={<StudentProfile />} />
       </Route>
@@ -116,13 +148,19 @@ export default function App() {
         }
       >
         <Route index element={<AdminDashboard />} />
-        <Route path="ledger" element={<AdminLedger />} />
+        <Route path="users" element={<AdminUsers />} />
+        <Route path="skills" element={<AdminSkills />} />
         <Route path="disputes" element={<AdminDisputes />} />
+        <Route path="disputes/:id" element={<AdminDisputes />} />
+        <Route path="ledger" element={<AdminLedger />} />
+        <Route path="analytics/gmv" element={<AdminGmv />} />
         <Route path="documents" element={<DocumentsPage roleLabel="Админ" />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="faq" element={<FaqPage audience="admin" title="FAQ платформы" />} />
+        <Route path="profile" element={<AdminProfile />} />
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<ErrorPage code={404} />} />
     </Routes>
   );
 }

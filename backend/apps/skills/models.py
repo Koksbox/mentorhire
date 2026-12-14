@@ -63,6 +63,17 @@ class ProfileSkill(models.Model):
                 condition=models.Q(training_request__isnull=False),
                 name="uniq_request_skill",
             ),
+            models.CheckConstraint(
+                check=models.Q(level__gte=1, level__lte=5),
+                name="profileskill_level_range",
+            ),
+            models.CheckConstraint(
+                check=(
+                    models.Q(user__isnull=False, training_request__isnull=True)
+                    | models.Q(user__isnull=True, training_request__isnull=False)
+                ),
+                name="profileskill_one_owner",
+            ),
         ]
 
     def __str__(self):

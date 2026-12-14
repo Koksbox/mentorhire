@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import ProgressTrack from "../../components/ProgressTrack";
 import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function MentorTeaching() {
+  const { id } = useParams();
   const enrollments = useApi("/enrollments/");
   const { msg, flash } = useToast();
   const [taskTitle, setTaskTitle] = useState("Практический кейс Django");
@@ -54,28 +56,46 @@ export default function MentorTeaching() {
   }
 
   if (enrollments.loading) return <LoadingBlock />;
+  const list = (enrollments.data || []).filter((en) => !id || String(en.id) === String(id));
 
   return (
     <div className="stack-page">
       <PageHeader
         eyebrow="Обучение"
-        title="Задачи и ревью"
+        title={id ? "Карточка студента" : "Мои обучения"}
         subtitle="Выдавайте задания, принимайте или возвращайте на доработку, затем передайте кандидата компании."
+        actions={id ? <Link className="btn ghost" to="/mentor/enrollments">Все обучения</Link> : null}
       />
       <Banner>{msg}</Banner>
       <ErrorText>{enrollments.error}</ErrorText>
 
-      <Panel title="Шаблоны">
-        <div className="row">
-          <label className="field">Новая задача<input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} /></label>
-          <label className="field">Комментарий ревью<input value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} /></label>
-        </div>
-      </Panel>
+      {id && (
+        <Panel title="Шаблоны">
+          <div className="row">
+            <label className="field">Новая задача<input value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} /></label>
+            <label className="field">Комментарий ревью<input value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} /></label>
+          </div>
+        </Panel>
+      )}
 
-      {(enrollments.data || []).length === 0 ? (
-        <Panel><EmptyState title="Нет студентов" text="Выберите студентов на странице «Студенты»" /></Panel>
+      {list.length === 0 ? (
+        <Panel><EmptyState title={id ? "Обучение не найдено" : "Нет студентов"} text="Выберите студентов в пуле контракта" /></Panel>
+      ) : !id ? (
+        <Panel accent>
+          <ul className="list">
+            {list.map((en) => (
+              <li key={en.id}>
+                <div>
+                  <strong>{en.student_name}</strong>
+                  <p>{en.request_title} · {en.hire_status}</p>
+                </div>
+                <Link className="btn primary" to={`/mentor/enrollments/${en.id}`}>Открыть</Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       ) : (
-        (enrollments.data || []).map((en) => (
+        list.map((en) => (
           <Panel
             key={en.id}
             title={en.student_name}

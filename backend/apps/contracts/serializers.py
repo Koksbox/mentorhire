@@ -73,6 +73,25 @@ class TrainingRequestSerializer(serializers.ModelSerializer):
                 )
         return request_obj
 
+    def update(self, instance, validated_data):
+        skill_ids = validated_data.pop("skill_ids", None)
+        skill_levels = validated_data.pop("skill_levels", {})
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        if skill_ids is not None:
+            instance.required_skills.all().delete()
+            for sid in skill_ids:
+                level = int(skill_levels.get(str(sid), skill_levels.get(sid, 3)))
+                if Skill.objects.filter(pk=sid).exists():
+                    ProfileSkill.objects.create(
+                        training_request=instance,
+                        skill_id=sid,
+                        level=level,
+                        owner_type=ProfileSkill.OwnerType.REQUEST,
+                    )
+        return instance
+
 
 class MilestoneSerializer(serializers.ModelSerializer):
     class Meta:
@@ -135,12 +154,18 @@ class TrainingContractSerializer(serializers.ModelSerializer):
 
 class StudentApplicationSerializer(serializers.ModelSerializer):
     student_name = serializers.CharField(source="student.display_name", read_only=True)
+    contract_title = serializers.CharField(source="contract.request.title", read_only=True)
+    company_name = serializers.CharField(source="contract.company.display_name", read_only=True)
+    mentor_name = serializers.CharField(source="contract.mentor.display_name", read_only=True)
 
     class Meta:
         model = StudentApplication
         fields = (
             "id",
             "contract",
+            "contract_title",
+            "company_name",
+            "mentor_name",
             "student",
             "student_name",
             "cover_letter",

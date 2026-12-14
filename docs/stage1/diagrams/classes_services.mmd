@@ -1,0 +1,51 @@
+classDiagram
+    direction TB
+    class AuthService {
+        +register(data)
+        +issue_tokens(username, password)
+        +block_user(admin, user_id)
+    }
+    class SkillService {
+        +add_profile_skill(user, skill_id, level)
+        +delete_skill(admin, skill_id)
+    }
+    class ContractService {
+        +create_request(company, data)
+        +select_mentor(request, mentor)
+        +apply(student, contract, letter)
+        +select_student(mentor, contract, student)
+        +create_task(mentor, enrollment, data)
+        +submit_task(student, task, text)
+        +review_task(mentor, task, decision, comment)
+        +cancel_contract(actor, contract)
+    }
+    class EscrowService {
+        +fund(contract, amount)
+        +submit_milestone(mentor, milestone)
+        +approve_and_release(company, milestone, event_id)
+        +freeze(contract)
+        +resolve(admin, dispute, action)
+    }
+    class ReportService {
+        +company_conversion(company, period)
+        +mentor_earnings(mentor)
+        +gmv_by_month(period)
+        +ledger(filters)
+        +ledger_csv(filters)
+    }
+    class CompanyContractPage {
+        +approve(milestoneId)
+        +openDispute(reason)
+    }
+    class MentorEnrollmentPage {
+        +createTask(title)
+        +review(taskId, decision)
+    }
+    class AdminGmvPage {
+        +loadReport(period)
+    }
+    CompanyContractPage ..> EscrowService
+    MentorEnrollmentPage ..> ContractService
+    AdminGmvPage ..> ReportService
+    ContractService ..> EscrowService
+    ReportService ..> EscrowService

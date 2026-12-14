@@ -62,6 +62,14 @@ class PlatformDocument(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(
+                    status__in=["draft", "pending", "partially_signed", "signed", "rejected", "archived"]
+                ),
+                name="document_status_known",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.get_doc_type_display()} #{self.pk}"
@@ -112,6 +120,12 @@ class DocumentSignature(models.Model):
     class Meta:
         unique_together = ("document", "signer")
         ordering = ["id"]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(status__in=["pending", "signed", "rejected"]),
+                name="signature_status_known",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.party_role}:{self.status} doc={self.document_id}"
@@ -134,6 +148,15 @@ class FAQItem(models.Model):
 
     class Meta:
         ordering = ["order", "id"]
+        indexes = [
+            models.Index(fields=["audience", "is_published"], name="faq_audience_pub_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(audience__in=["all", "company", "mentor", "student", "admin"]),
+                name="faq_audience_known",
+            ),
+        ]
 
     def __str__(self):
         return self.question

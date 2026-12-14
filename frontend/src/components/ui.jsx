@@ -64,7 +64,51 @@ export function LoadingBlock({ label = "Загрузка…" }) {
   return <div className="loading-block">{label}</div>;
 }
 
-export function ErrorText({ children }) {
+export function ErrorText({ children, onRetry }) {
   if (!children) return null;
-  return <p className="error">{children}</p>;
+  return (
+    <div className="error-row">
+      <p className="error">{children}</p>
+      {onRetry ? (
+        <button type="button" className="btn ghost" onClick={onRetry}>
+          Повторить
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function FilterChips({ value, onChange, options }) {
+  return (
+    <div className="chips" role="tablist">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="tab"
+          aria-selected={value === option.value}
+          className={`chip ${value === option.value ? "on" : ""}`}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Modal({ title, onClose, children }) {
+  return (
+    <div className="modal-back" onClick={onClose} role="presentation">
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{title}</h2>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Закрыть
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
 }

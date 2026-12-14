@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor Mentor as Ментор
+    participant UI as MentorEnrollmentPage
+    participant API as TaskCreateView
+    participant Svc as ContractService
+    participant DB as База данных
+
+    Mentor->>UI: Вводит название задачи
+    UI->>API: POST /enrollments/{id}/tasks/ title, description, due_date
+    API->>Svc: create_task(user, enrollment, data)
+    alt title пустой или enrollment чужой
+        Svc-->>API: отказ
+        API-->>UI: 400 или 403
+        UI-->>Mentor: Сообщение, задача не появилась
+    else данные верны
+        Svc->>DB: INSERT Task
+        Svc->>DB: INSERT TaskFeedback
+        DB-->>Svc: task_id
+        Svc-->>API: Task
+        API-->>UI: 201
+        UI-->>Mentor: Задача в списке обучения
+    end

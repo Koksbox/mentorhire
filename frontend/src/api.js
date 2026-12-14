@@ -22,7 +22,14 @@ export async function api(path, options = {}) {
     data = { detail: text };
   }
   if (!res.ok) {
-    const err = new Error(data?.detail || res.statusText);
+    let detail = data?.detail;
+    if (Array.isArray(detail)) detail = detail.join(" ");
+    if (!detail && data && typeof data === "object") {
+      detail = Object.entries(data)
+        .map(([key, value]) => `${key}: ${[].concat(value).join(" ")}`)
+        .join("; ");
+    }
+    const err = new Error(detail || res.statusText);
     err.status = res.status;
     err.data = data;
     throw err;

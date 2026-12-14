@@ -5,7 +5,9 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import CompanyProfile, MentorProfile, StudentProfile
+from .permissions import IsAdminRole
 from .serializers import (
+    AdminUserSerializer,
     CompanyProfileSerializer,
     MentorProfileSerializer,
     RegisterSerializer,
@@ -64,6 +66,8 @@ class RegisterView(APIView):
 
 class MeView(APIView):
     def get(self, request):
+        if not request.user.is_active:
+            return Response({"detail": "Аккаунт заблокирован"}, status=status.HTTP_403_FORBIDDEN)
         data = UserSerializer(request.user).data
         if request.user.role == User.Role.COMPANY and hasattr(request.user, "company_profile"):
             data["company_profile"] = CompanyProfileSerializer(request.user.company_profile).data
@@ -93,6 +97,27 @@ class StudentProfileUpdateView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return StudentProfile.objects.get(user=self.request.user)
+
+
+class UserListView(generics.ListAPIView):
+    serializer_class = AdminUserSerializer
+    permission_classes = [IsAdminRole]
+    queryset = User.objects.order_by("role", "username")
+
+
+class UserBlockView(APIView):
+    permission_classes = [IsAdminRole]
+
+    def post(self, request, pk):
+        try:
+            user = User.objects.get(pk=pk)
+        except User.DoesNotExist:
+            return Response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
+        if user.id == request.user.id:
+            return Response({"detail": "Нельзя заблокировать себя"}, status=status.HTTP_400_BAD_REQUEST)
+        user.is_active = not user.is_active
+        user.save(update_fields=["is_active"])
+        return Response(AdminUserSerializer(user).data)
 
 
 class AnalyticsAdminView(APIView):

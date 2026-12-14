@@ -1,0 +1,160 @@
+classDiagram
+    class User {
+        +id
+        +username
+        +role
+        +is_active
+        +check_password()
+    }
+    class CompanyProfile {
+        +company_name
+        +entry_level
+        +target_level
+    }
+    class MentorProfile {
+        +capacity
+        +domain
+        +remaining_capacity()
+    }
+    class StudentProfile {
+        +target_role
+        +current_level
+        +desired_level
+    }
+    class Skill {
+        +name
+        +slug
+        +parent_id
+    }
+    class ProfileSkill {
+        +level
+        +owner_type
+    }
+    class TrainingRequest {
+        +title
+        +budget
+        +headcount
+        +status
+    }
+    class TrainingContract {
+        +total_amount
+        +platform_fee_rate
+        +status
+        +clean()
+    }
+    class ContractMilestone {
+        +order
+        +amount
+        +status
+    }
+    class StudentApplication {
+        +cover_letter
+        +status
+    }
+    class Enrollment {
+        +status
+        +hire_status
+        +task_progress()
+    }
+    class Task {
+        +title
+        +status
+        +due_date
+    }
+    class TaskFeedback {
+        +student_submission
+        +mentor_comment
+    }
+    class EscrowAccount {
+        +held_amount
+        +released_amount
+        +status
+    }
+    class EscrowTransaction {
+        +amount
+        +platform_fee
+        +event_id
+        +tx_type
+    }
+    class Dispute {
+        +reason
+        +status
+        +resolution
+    }
+    class PlatformDocument {
+        +doc_type
+        +body
+        +status
+        +refresh_status()
+    }
+    class DocumentSignature {
+        +party_role
+        +status
+    }
+    class FAQItem {
+        +audience
+        +question
+        +answer
+    }
+    class AuthService {
+        +register(data)
+        +issue_tokens(username, password)
+        +block_user(admin, user_id)
+    }
+    class SkillService {
+        +add_profile_skill(user, skill_id, level)
+        +delete_skill(admin, skill_id)
+    }
+    class ContractService {
+        +create_request(company, data)
+        +select_mentor(request, mentor)
+        +apply(student, contract, letter)
+        +select_student(mentor, contract, student)
+        +create_task(mentor, enrollment, data)
+        +submit_task(student, task, text)
+        +review_task(mentor, task, decision, comment)
+        +cancel_contract(actor, contract)
+    }
+    class EscrowService {
+        +fund(contract, amount)
+        +submit_milestone(mentor, milestone)
+        +approve_and_release(company, milestone, event_id)
+        +freeze(contract)
+        +resolve(admin, dispute, action)
+    }
+    class ReportService {
+        +company_conversion(company, period)
+        +mentor_earnings(mentor)
+        +gmv_by_month(period)
+        +ledger(filters)
+        +ledger_csv(filters)
+    }
+    class CompanyContractPage {
+        +approve(milestoneId)
+        +openDispute(reason)
+    }
+    class MentorEnrollmentPage {
+        +createTask(title)
+        +review(taskId, decision)
+    }
+    class AdminGmvPage {
+        +loadReport(period)
+    }
+
+    User "1" --> "0..1" CompanyProfile
+    User "1" --> "0..1" MentorProfile
+    User "1" --> "0..1" StudentProfile
+    TrainingRequest "1" --> "*" TrainingContract
+    TrainingContract "1" --> "*" ContractMilestone
+    TrainingContract "1" --> "1" EscrowAccount
+    TrainingContract "1" --> "*" EscrowTransaction
+    Enrollment "1" --> "*" Task
+    Task "1" --> "1" TaskFeedback
+    PlatformDocument "1" --> "*" DocumentSignature
+    Skill "1" --> "*" ProfileSkill
+    CompanyContractPage ..> EscrowService
+    MentorEnrollmentPage ..> ContractService
+    AdminGmvPage ..> ReportService
+    ContractService ..> TrainingContract
+    EscrowService ..> EscrowTransaction
+    ReportService ..> EscrowTransaction

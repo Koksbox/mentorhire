@@ -1,0 +1,24 @@
+import { Link } from "react-router-dom";
+
+export default function PasswordResetPage() {
+  return (
+    <div className="login-layout">
+      <section className="login-hero">
+        <p className="eyebrow">Доступ</p>
+        <h1>Восстановление пароля</h1>
+        <p className="lede">
+          Почтовый сброс в этой версии не подключён. Для защиты используйте демо-аккаунты на странице входа:
+          company, mentor, student1, admin.
+        </p>
+        <div className="actions">
+          <Link className="btn primary" to="/login">
+            Ко входу
+          </Link>
+          <Link className="btn ghost" to="/">
+            На главную
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,79 @@
+flowchart TB
+  guest((Гость))
+  company((Компания))
+  mentor((Ментор))
+  student((Студент))
+  admin((Администратор))
+
+  subgraph auth [Доступ]
+    UC01[Зарегистрироваться]
+    UC02[Войти и выйти]
+    UC25[Получить отказ в чужом кабинете]
+  end
+  subgraph profiles [Профили и навыки]
+    UC03[Вести профиль компании]
+    UC04[Вести профиль и стек ментора]
+    UC05[Вести профиль и навыки студента]
+    UC06[Блокировать пользователя]
+    UC07[Вести справочник навыков]
+  end
+  subgraph train [Обучение и оплата]
+    UC08[Создать и изменить запрос]
+    UC09[Подобрать ментора и открыть контракт]
+    UC10[Смотреть контракт и отменить его]
+    UC11[Подать заявку и видеть статус]
+    UC12[Принять студента в обучение]
+    UC13[Выдать и проверить задачу]
+    UC14[Сдать задачу]
+    UC15[Сдать этап]
+    UC16[Подтвердить выплату]
+    UC17[Открыть спор]
+    UC18[Разрешить спор]
+    UC19[Подписать документ]
+  end
+  subgraph reports [Справка и отчёты]
+    UC20[Читать FAQ]
+    UC21[Смотреть конверсию]
+    UC22[Смотреть GMV и выгрузить ledger]
+    UC23[Смотреть заработок]
+    UC24[Смотреть уведомления]
+  end
+
+  guest --> UC01
+  guest --> UC02
+  company --> UC02
+  mentor --> UC02
+  student --> UC02
+  admin --> UC02
+  company --> UC03
+  company --> UC08
+  company --> UC09
+  company --> UC10
+  company --> UC16
+  company --> UC17
+  company --> UC19
+  company --> UC21
+  company --> UC24
+  company --> UC25
+  mentor --> UC04
+  mentor --> UC10
+  mentor --> UC12
+  mentor --> UC13
+  mentor --> UC15
+  mentor --> UC17
+  mentor --> UC19
+  mentor --> UC23
+  mentor --> UC24
+  mentor --> UC25
+  student --> UC05
+  student --> UC11
+  student --> UC14
+  student --> UC19
+  student --> UC24
+  student --> UC25
+  admin --> UC06
+  admin --> UC07
+  admin --> UC18
+  admin --> UC20
+  admin --> UC22
+  admin --> UC25

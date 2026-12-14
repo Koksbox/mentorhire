@@ -1,0 +1,34 @@
+sequenceDiagram
+    actor Company as Компания
+    participant UI as CompanyContractPage
+    participant API as MilestoneApproveView
+    participant Svc as EscrowService
+    participant DB as База данных
+
+    Company->>UI: Подтвердить выплату
+    UI->>API: POST /milestones/{id}/approve/ event_id
+    API->>Svc: approve_and_release(user, milestone, event_id)
+    Svc->>DB: SELECT EscrowTransaction по event_id
+    alt event_id уже есть
+        DB-->>Svc: существующая запись
+        Svc-->>API: прежний результат без второй выплаты
+        API-->>UI: 200
+        UI-->>Company: Суммы не изменились
+    else новый event_id
+        Svc->>DB: BEGIN
+        Svc->>DB: Проверить held_amount и статус этапа
+        alt held недостаточно или этап не submitted
+            Svc->>DB: ROLLBACK
+            Svc-->>API: ошибка
+            API-->>UI: 400
+            UI-->>Company: Текст ошибки, выплата не прошла
+        else проверка пройдена
+            Svc->>DB: UPDATE EscrowAccount
+            Svc->>DB: INSERT RELEASE и FEE
+            Svc->>DB: UPDATE ContractMilestone
+            Svc->>DB: COMMIT
+            Svc-->>API: milestone
+            API-->>UI: 200
+            UI-->>Company: Этап оплачен, список обновлён
+        end
+    end

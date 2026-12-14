@@ -13,6 +13,8 @@ export default function CompanyMatch() {
   const [busy, setBusy] = useState(null);
 
   async function pickMentor(mentorId) {
+    const budget = request.data?.budget;
+    if (!window.confirm(`Выбрать этого ментора и зарезервировать бюджет ${budget}?`)) return;
     setBusy(mentorId);
     try {
       await api(`/training-requests/${id}/select-mentor/`, {
@@ -36,7 +38,14 @@ export default function CompanyMatch() {
         eyebrow="Матчинг"
         title={request.data?.title || "Подбор ментора"}
         subtitle="Score + объяснение: почему ментор подходит под стек вакансии."
-        actions={<Link className="btn ghost" to="/company/requests">← К запросам</Link>}
+        actions={
+          <div className="actions">
+            {request.data?.status === "open" && (
+              <Link className="btn" to={`/company/requests/${id}/edit`}>Изменить</Link>
+            )}
+            <Link className="btn ghost" to="/company/requests">К запросам</Link>
+          </div>
+        }
       />
       <Banner>{msg}</Banner>
       <ErrorText>{request.error || matches.error}</ErrorText>

@@ -34,9 +34,9 @@ export default function StudentOpportunities() {
   return (
     <div className="stack-page">
       <PageHeader
-        eyebrow="Вакансии"
-        title="Возможности"
-        subtitle="Подаёте заявку ментору. Компания не назначает вас напрямую."
+        eyebrow="Студент"
+        title="Доступные контракты"
+        subtitle="Подаёте заявку ментору. Статус появится в разделе «Заявки»."
       />
       <Banner>{msg}</Banner>
       <ErrorText>{contracts.error}</ErrorText>

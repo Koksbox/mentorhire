@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../api";
 import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function MentorStudents() {
+  const { id: routeId } = useParams();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const contracts = useApi("/contracts/");
   const { msg, flash } = useToast();
-  const contractId = params.get("contract");
+  const contractId = routeId || params.get("contract");
   const activeId = contractId || String(contracts.data?.[0]?.id || "");
   const [pool, setPool] = useState([]);
   const [apps, setApps] = useState([]);
@@ -61,7 +63,8 @@ export default function MentorStudents() {
       <PageHeader
         eyebrow="Ментор ↔ студент"
         title="Пул и заявки"
-        subtitle="Вы сами выбираете, кого учить. Платформа только показывает score."
+        subtitle="Вы сами выбираете, кого учить. Платформа только показывает score. Если мест не осталось, сервер отклонит зачисление."
+        actions={routeId ? <Link className="btn ghost" to={`/mentor/contracts/${routeId}`}>К контракту</Link> : null}
       />
       <Banner>{msg}</Banner>
       <ErrorText>{contracts.error}</ErrorText>
@@ -76,7 +79,10 @@ export default function MentorStudents() {
                 key={c.id}
                 type="button"
                 className={`chip ${String(c.id) === String(activeId) ? "on" : ""}`}
-                onClick={() => setParams({ contract: String(c.id) })}
+                onClick={() => {
+                  if (routeId) navigate(`/mentor/contracts/${c.id}/students`);
+                  else setParams({ contract: String(c.id) });
+                }}
               >
                 #{c.id} {c.request_title}
               </button>

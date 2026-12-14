@@ -1,0 +1,15 @@
+flowchart TB
+  student((Студент))
+  student --> UC02[UC-02 Войти и выйти]
+  student --> UC05[UC-05 Профиль и навыки]
+  student --> UC11[UC-11 Подать заявку]
+  student --> UC14[UC-14 Сдать задачу]
+  student --> UC19[UC-19 Подписать документ]
+  student --> UC24[UC-24 Уведомления]
+  student --> UC25[UC-25 Отказ в чужом кабинете]
+  UC02 ~~~ UC05
+  UC05 ~~~ UC11
+  UC11 ~~~ UC14
+  UC14 ~~~ UC19
+  UC19 ~~~ UC24
+  UC24 ~~~ UC25

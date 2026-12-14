@@ -1,0 +1,119 @@
+import { useState } from "react";
+import { Link, Navigate } from "react-router-dom";
+import { api, login } from "../../api";
+import { useAuth } from "../../auth";
+
+const ROLES = [
+  { value: "company", label: "Компания" },
+  { value: "mentor", label: "Ментор" },
+  { value: "student", label: "Студент" },
+];
+
+export default function RegisterPage() {
+  const { user, refreshMe } = useAuth();
+  const [form, setForm] = useState({
+    username: "",
+    email: "",
+    password: "",
+    role: "student",
+    display_name: "",
+    company_name: "",
+  });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (user) return <Navigate to="/" replace />;
+
+  function set(key, value) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await api("/auth/register/", {
+        method: "POST",
+        body: JSON.stringify({
+          username: form.username.trim(),
+          email: form.email.trim(),
+          password: form.password,
+          role: form.role,
+          display_name: form.display_name.trim(),
+          company_name: form.role === "company" ? form.company_name.trim() : "",
+        }),
+      });
+      await login(form.username.trim(), form.password);
+      await refreshMe();
+    } catch (err) {
+      setError(String(err.message || err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="login-layout">
+      <section className="login-hero">
+        <p className="eyebrow">Новый кабинет</p>
+        <h1>Регистрация</h1>
+        <p className="lede">
+          Роль выбирается один раз: компания ставит запрос, ментор ведёт обучение, студент подаёт заявку.
+        </p>
+        <Link className="btn ghost" to="/">
+          На главную
+        </Link>
+      </section>
+      <form className="login-card" onSubmit={onSubmit}>
+        <h2>Данные аккаунта</h2>
+        <label className="field">
+          Роль
+          <select value={form.role} onChange={(e) => set("role", e.target.value)}>
+            {ROLES.map((role) => (
+              <option key={role.value} value={role.value}>
+                {role.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Логин
+          <input value={form.username} onChange={(e) => set("username", e.target.value)} autoComplete="username" required />
+        </label>
+        <label className="field">
+          Имя на платформе
+          <input value={form.display_name} onChange={(e) => set("display_name", e.target.value)} />
+        </label>
+        {form.role === "company" && (
+          <label className="field">
+            Название компании
+            <input value={form.company_name} onChange={(e) => set("company_name", e.target.value)} />
+          </label>
+        )}
+        <label className="field">
+          Email
+          <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} autoComplete="email" />
+        </label>
+        <label className="field">
+          Пароль
+          <input
+            type="password"
+            value={form.password}
+            onChange={(e) => set("password", e.target.value)}
+            autoComplete="new-password"
+            minLength={6}
+            required
+          />
+        </label>
+        {error && <p className="error">{error}</p>}
+        <button className="btn primary" disabled={busy}>
+          {busy ? "Создаём…" : "Зарегистрироваться"}
+        </button>
+        <p className="hint">
+          Уже есть кабинет? <Link to="/login">Войти</Link>
+        </p>
+      </form>
+    </div>
+  );
+}

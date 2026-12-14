@@ -1,0 +1,19 @@
+flowchart TB
+  guest((Гость))
+  admin((Администратор))
+  guest --> UC01[UC-01 Регистрация]
+  guest --> UC02[UC-02 Войти]
+  admin --> UC02b[UC-02 Войти и выйти]
+  admin --> UC06[UC-06 Блокировать пользователя]
+  admin --> UC07[UC-07 Справочник навыков]
+  admin --> UC18[UC-18 Разрешить спор]
+  admin --> UC20[UC-20 Править FAQ]
+  admin --> UC22[UC-22 GMV и CSV журнала]
+  admin --> UC25[UC-25 Отказ в чужом кабинете]
+  UC01 ~~~ UC02
+  UC02b ~~~ UC06
+  UC06 ~~~ UC07
+  UC07 ~~~ UC18
+  UC18 ~~~ UC20
+  UC20 ~~~ UC22
+  UC22 ~~~ UC25

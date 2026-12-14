@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     ApplicationListView,
     ApplyContractView,
+    MyApplicationsView,
     ContractDetailView,
     ContractListView,
     EnrollmentDetailView,
@@ -23,6 +24,7 @@ urlpatterns = [
     path("training-requests/", TrainingRequestListCreateView.as_view()),
     path("training-requests/<int:pk>/", TrainingRequestDetailView.as_view()),
     path("training-requests/<int:pk>/select-mentor/", SelectMentorView.as_view()),
+    path("applications/", MyApplicationsView.as_view()),
     path("contracts/", ContractListView.as_view()),
     path("contracts/<int:pk>/", ContractDetailView.as_view()),
     path("contracts/<int:pk>/milestones/", MilestoneListView.as_view()),

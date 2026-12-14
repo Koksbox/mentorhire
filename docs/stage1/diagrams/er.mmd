@@ -1,0 +1,169 @@
+erDiagram
+    USER ||--o| COMPANY_PROFILE : profile
+    USER ||--o| MENTOR_PROFILE : profile
+    USER ||--o| STUDENT_PROFILE : profile
+    USER ||--o{ TRAINING_REQUEST : company
+    USER ||--o{ TRAINING_CONTRACT : company_or_mentor
+    TRAINING_REQUEST ||--o{ TRAINING_CONTRACT : request
+    TRAINING_REQUEST ||--o{ PROFILE_SKILL : requires
+    SKILL ||--o{ SKILL : parent
+    SKILL ||--o{ PROFILE_SKILL : skill
+    USER ||--o{ PROFILE_SKILL : owner
+    TRAINING_CONTRACT ||--|{ CONTRACT_MILESTONE : milestones
+    TRAINING_CONTRACT ||--|| ESCROW_ACCOUNT : escrow
+    TRAINING_CONTRACT ||--o{ ESCROW_TRANSACTION : ledger
+    CONTRACT_MILESTONE ||--o{ ESCROW_TRANSACTION : payout
+    TRAINING_CONTRACT ||--o{ STUDENT_APPLICATION : applications
+    USER ||--o{ STUDENT_APPLICATION : student
+    TRAINING_CONTRACT ||--o{ ENROLLMENT : enrollments
+    USER ||--o{ ENROLLMENT : student_or_mentor
+    ENROLLMENT ||--o{ TASK : tasks
+    TASK ||--|| TASK_FEEDBACK : feedback
+    TRAINING_CONTRACT ||--o{ DISPUTE : disputes
+    CONTRACT_MILESTONE ||--o{ DISPUTE : about
+    USER ||--o{ DISPUTE : opened_by
+    TRAINING_CONTRACT ||--o{ PLATFORM_DOCUMENT : documents
+    ENROLLMENT ||--o{ PLATFORM_DOCUMENT : documents
+    PLATFORM_DOCUMENT ||--|{ DOCUMENT_SIGNATURE : signatures
+    USER ||--o{ DOCUMENT_SIGNATURE : signer
+
+    USER {
+        int id PK
+        string username UK
+        string password_hash
+        string email
+        string role
+        string display_name
+        bool is_active
+    }
+    COMPANY_PROFILE {
+        int id PK
+        int user_id FK
+        string company_name
+        string industry
+        string primary_domain
+        int entry_level
+        int target_level
+    }
+    MENTOR_PROFILE {
+        int id PK
+        int user_id FK
+        int capacity
+        string domain
+        int student_min_level
+        int outcome_level
+        decimal rating
+    }
+    STUDENT_PROFILE {
+        int id PK
+        int user_id FK
+        string target_role
+        int current_level
+        int desired_level
+        string format
+    }
+    SKILL {
+        int id PK
+        string name UK
+        string slug UK
+        int parent_id FK
+    }
+    PROFILE_SKILL {
+        int id PK
+        int user_id FK
+        int training_request_id FK
+        int skill_id FK
+        int level
+        string owner_type
+    }
+    TRAINING_REQUEST {
+        int id PK
+        int company_id FK
+        string title
+        decimal budget
+        int headcount
+        string status
+        datetime created_at
+    }
+    TRAINING_CONTRACT {
+        int id PK
+        int request_id FK
+        int company_id FK
+        int mentor_id FK
+        decimal total_amount
+        decimal platform_fee_rate
+        string status
+    }
+    CONTRACT_MILESTONE {
+        int id PK
+        int contract_id FK
+        int order
+        string title
+        decimal amount
+        string status
+    }
+    STUDENT_APPLICATION {
+        int id PK
+        int contract_id FK
+        int student_id FK
+        string status
+        datetime applied_at
+    }
+    ENROLLMENT {
+        int id PK
+        int contract_id FK
+        int student_id FK
+        int mentor_id FK
+        string status
+        string hire_status
+    }
+    TASK {
+        int id PK
+        int enrollment_id FK
+        string title
+        string status
+        date due_date
+    }
+    TASK_FEEDBACK {
+        int id PK
+        int task_id FK
+        string student_submission
+        string mentor_comment
+    }
+    ESCROW_ACCOUNT {
+        int id PK
+        int contract_id FK
+        decimal held_amount
+        decimal released_amount
+        string status
+    }
+    ESCROW_TRANSACTION {
+        int id PK
+        int contract_id FK
+        int milestone_id FK
+        decimal amount
+        decimal platform_fee
+        string tx_type
+        string event_id UK
+    }
+    DISPUTE {
+        int id PK
+        int contract_id FK
+        int milestone_id FK
+        int opened_by_id FK
+        string reason
+        string status
+    }
+    PLATFORM_DOCUMENT {
+        int id PK
+        string doc_type
+        string status
+        int contract_id FK
+        int enrollment_id FK
+    }
+    DOCUMENT_SIGNATURE {
+        int id PK
+        int document_id FK
+        int signer_id FK
+        string status
+    }

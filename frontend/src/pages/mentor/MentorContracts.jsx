@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api";
-import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function MentorContracts() {
   const contracts = useApi("/contracts/");
   const { msg, flash } = useToast();
   const [busy, setBusy] = useState(null);
+  const [status, setStatus] = useState("all");
 
   async function submitMilestone(id) {
     setBusy(id);
@@ -23,6 +24,7 @@ export default function MentorContracts() {
   }
 
   if (contracts.loading) return <LoadingBlock />;
+  const list = (contracts.data || []).filter((item) => status === "all" || item.status === status);
 
   return (
     <div className="stack-page">
@@ -32,12 +34,22 @@ export default function MentorContracts() {
         subtitle="Сдавайте этапы, когда обучение по критериям готово. Выплата — после подтверждения HR."
       />
       <Banner>{msg}</Banner>
-      <ErrorText>{contracts.error}</ErrorText>
+      <ErrorText onRetry={contracts.reload}>{contracts.error}</ErrorText>
+      <FilterChips
+        value={status}
+        onChange={setStatus}
+        options={[
+          { value: "all", label: "Все" },
+          { value: "active", label: "Активные" },
+          { value: "completed", label: "Завершённые" },
+          { value: "cancelled", label: "Отменённые" },
+        ]}
+      />
 
-      {(contracts.data || []).length === 0 ? (
+      {list.length === 0 ? (
         <Panel><EmptyState title="Контрактов нет" text="Компания ещё не выбрала вас" /></Panel>
       ) : (
-        (contracts.data || []).map((c) => (
+        list.map((c) => (
           <Panel
             key={c.id}
             title={`#${c.id} ${c.request_title}`}
@@ -46,7 +58,8 @@ export default function MentorContracts() {
             actions={
               <div className="actions">
                 <StatusPill tone="hot">{c.status}</StatusPill>
-                <Link className="btn" to={`/mentor/students?contract=${c.id}`}>Студенты</Link>
+                <Link className="btn" to={`/mentor/contracts/${c.id}`}>Карточка</Link>
+                <Link className="btn" to={`/mentor/contracts/${c.id}/students`}>Студенты</Link>
               </div>
             }
           >

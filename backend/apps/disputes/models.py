@@ -39,5 +39,16 @@ class Dispute(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["status"], name="dispute_status_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(status__in=["open", "resolved_release", "resolved_refund", "resolved_split"]),
+                name="dispute_status_known",
+            ),
+        ]
+
     def __str__(self):
         return f"Dispute #{self.pk} ({self.status})"

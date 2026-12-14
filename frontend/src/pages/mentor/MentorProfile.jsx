@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../../api";
 import { useAuth } from "../../auth";
 import { SelectField, TextInput } from "../../components/FormFields";
@@ -29,13 +30,9 @@ const EMPTY = {
 export default function MentorProfile() {
   const { refreshMe } = useAuth();
   const profile = useApi("/profiles/mentor/");
-  const skills = useApi("/skills/");
-  const mySkills = useApi("/me/skills/");
   const meta = useApi("/meta/choices/");
   const { msg, flash } = useToast();
   const [form, setForm] = useState(null);
-  const [skillId, setSkillId] = useState("");
-  const [level, setLevel] = useState(4);
 
   useEffect(() => {
     if (profile.data) setForm({ ...EMPTY, ...profile.data });
@@ -61,25 +58,8 @@ export default function MentorProfile() {
     }
   }
 
-  async function addSkill(e) {
-    e.preventDefault();
-    if (!skillId) return;
-    try {
-      await api("/me/skills/", {
-        method: "POST",
-        body: JSON.stringify({ skill: Number(skillId), level: Number(level) }),
-      });
-      flash("Навык добавлен");
-      setSkillId("");
-      await mySkills.reload();
-    } catch (err) {
-      flash(String(err.message));
-    }
-  }
-
   if (profile.loading || !form) return <LoadingBlock />;
   const m = meta.data || {};
-  const skillList = mySkills.data || [];
 
   return (
     <div className="stack-page">
@@ -130,34 +110,9 @@ export default function MentorProfile() {
         </div>
       </form>
 
-      <Panel title="Навыки (теги для матчинга)">
-        {skillList.length > 0 ? (
-          <div className="skill-tags">
-            {skillList.map((s) => (
-              <span key={s.id} className="skill-tag">
-                {s.skill_name}
-                <em>L{s.level}</em>
-              </span>
-            ))}
-          </div>
-        ) : (
-          <p className="hint">Пока нет навыков — добавьте стек для матчинга.</p>
-        )}
-        <form className="form-grid skill-add" onSubmit={addSkill}>
-          <SelectField
-            label="Навык"
-            value={skillId}
-            onChange={setSkillId}
-            allowEmpty
-            options={(skills.data || []).map((s) => ({ value: s.id, label: s.name }))}
-          />
-          <SelectField label="Уровень" value={level} onChange={(v) => setLevel(Number(v))} options={m.levels || []} />
-          <div className="field-span skill-add-actions">
-            <button type="submit" className="btn">
-              Добавить навык
-            </button>
-          </div>
-        </form>
+      <Panel title="Стек для матчинга">
+        <p className="hint">Навыки и уровни живут на отдельном экране — по ним компания видит совпадение.</p>
+        <Link className="btn" to="/mentor/skills">Открыть стек</Link>
       </Panel>
     </div>
   );

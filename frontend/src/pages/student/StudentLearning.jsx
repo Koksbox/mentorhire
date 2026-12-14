@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import ProgressTrack from "../../components/ProgressTrack";
 import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function StudentLearning() {
+  const { id } = useParams();
   const enrollments = useApi("/enrollments/");
   const { msg, flash } = useToast();
   const [submission, setSubmission] = useState("Сделал задание, приложил результат / PR");
@@ -23,25 +25,49 @@ export default function StudentLearning() {
   }
 
   if (enrollments.loading) return <LoadingBlock />;
+  const list = (enrollments.data || []).filter((en) => !id || String(en.id) === String(id));
 
   return (
     <div className="stack-page">
       <PageHeader
         eyebrow="Обучение"
-        title="Задачи от ментора"
+        title={id ? "Задачи обучения" : "Мои обучения"}
         subtitle="Сдавайте работу, читайте фидбек, дорабатывайте при необходимости."
+        actions={id ? <Link className="btn ghost" to="/student/enrollments">Все обучения</Link> : null}
       />
       <Banner>{msg}</Banner>
       <ErrorText>{enrollments.error}</ErrorText>
 
-      <Panel title="Текст сдачи">
-        <textarea rows={3} value={submission} onChange={(e) => setSubmission(e.target.value)} />
-      </Panel>
+      {id && (
+        <Panel title="Текст сдачи">
+          <textarea rows={3} value={submission} onChange={(e) => setSubmission(e.target.value)} />
+        </Panel>
+      )}
 
-      {(enrollments.data || []).length === 0 ? (
-        <Panel><EmptyState title="Нет зачислений" text="Дождитесь выбора ментором или подайте заявку" /></Panel>
+      {list.length === 0 ? (
+        <Panel>
+          <EmptyState
+            title={id ? "Обучение не найдено" : "Нет зачислений"}
+            text="Дождитесь выбора ментором или подайте заявку"
+            action={!id ? <Link className="btn primary" to="/student/contracts">К контрактам</Link> : null}
+          />
+        </Panel>
+      ) : !id ? (
+        <Panel accent>
+          <ul className="list">
+            {list.map((en) => (
+              <li key={en.id}>
+                <div>
+                  <strong>{en.request_title}</strong>
+                  <p>Ментор {en.mentor_name} · {en.hire_status}</p>
+                </div>
+                <Link className="btn primary" to={`/student/enrollments/${en.id}`}>Открыть</Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       ) : (
-        (enrollments.data || []).map((en) => (
+        list.map((en) => (
           <Panel
             key={en.id}
             title={en.request_title}

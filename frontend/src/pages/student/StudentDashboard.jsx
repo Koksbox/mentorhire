@@ -15,7 +15,9 @@ export default function StudentDashboard() {
   const enrollmentList = enrollments.data || [];
   const contractList = contracts.data || [];
   const openTasks = enrollmentList.flatMap((e) =>
-    (e.tasks || []).filter((t) => ["todo", "in_progress", "revision"].includes(t.status))
+    (e.tasks || [])
+      .filter((t) => ["todo", "in_progress", "revision"].includes(t.status))
+      .map((t) => ({ ...t, enrollmentId: e.id }))
   );
   const available = contractList.filter(
     (c) => c.status === "active" && !enrollmentList.some((e) => e.contract === c.id)
@@ -31,8 +33,8 @@ export default function StudentDashboard() {
         title="Обзор"
         subtitle="Заявка ментору → задачи → готовность → решение компании."
         actions={
-          <Link className="btn primary" to="/student/opportunities">
-            Смотреть вакансии
+          <Link className="btn primary" to="/student/contracts">
+            Смотреть контракты
           </Link>
         }
       />
@@ -45,7 +47,7 @@ export default function StudentDashboard() {
         items={[
           { value: enrollmentList.length, label: "Активных обучений" },
           { value: openTasks.length, label: "Открытых задач" },
-          { value: available.length, label: "Доступных вакансий" },
+          { value: available.length, label: "Доступных контрактов" },
         ]}
       />
 
@@ -55,7 +57,7 @@ export default function StudentDashboard() {
             <EmptyState
               title="Вы ещё не в обучении"
               text="Подайте заявку ментору — компания не назначает студентов напрямую."
-              action={<Link className="btn primary" to="/student/opportunities">К вакансиям</Link>}
+              action={<Link className="btn primary" to="/student/contracts">К контрактам</Link>}
             />
           ) : (
             enrollmentList.map((en) => (
@@ -79,7 +81,7 @@ export default function StudentDashboard() {
             <EmptyState
               title="Нет срочных задач"
               text="Когда ментор выдаст задание или вернёт на доработку — оно появится здесь."
-              action={<Link className="btn" to="/student/learning">Обучение</Link>}
+              action={<Link className="btn" to="/student/enrollments">Обучение</Link>}
             />
           ) : (
             <ul className="list">
@@ -89,7 +91,7 @@ export default function StudentDashboard() {
                     <strong>{t.title}</strong>
                     <p>{labelOf(TASK_STATUS, t.status)}</p>
                   </div>
-                  <Link className="btn primary" to="/student/learning">
+                  <Link className="btn primary" to={`/student/enrollments/${t.enrollmentId}`}>
                     {t.status === "revision" ? "Исправить" : "Сдать"}
                   </Link>
                 </li>

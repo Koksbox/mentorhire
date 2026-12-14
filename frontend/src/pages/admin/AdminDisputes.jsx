@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function AdminDisputes() {
+  const { id } = useParams();
   const disputes = useApi("/disputes/");
   const { msg, flash } = useToast();
   const [busy, setBusy] = useState(null);
@@ -25,21 +27,29 @@ export default function AdminDisputes() {
   }
 
   if (disputes.loading) return <LoadingBlock />;
+  const rows = (disputes.data || []).filter((item) => !id || String(item.id) === String(id));
 
   return (
     <div className="stack-page">
-      <PageHeader eyebrow="Арбитраж" title="Споры" subtitle="Release ментору или refund компании." />
+      <PageHeader
+        eyebrow="Арбитраж"
+        title={id ? `Спор #${id}` : "Споры"}
+        subtitle="Release ментору или refund компании."
+        actions={id ? <Link className="btn ghost" to="/admin/disputes">Все споры</Link> : null}
+      />
       <Banner>{msg}</Banner>
       <ErrorText>{disputes.error}</ErrorText>
       <Panel accent>
-        {(disputes.data || []).length === 0 ? (
-          <EmptyState title="Споров нет" text="Хороший сценарий для защиты" />
+        {rows.length === 0 ? (
+          <EmptyState title={id ? "Спор не найден" : "Споров нет"} text={id ? "Проверьте номер спора." : "Хороший сценарий для защиты"} />
         ) : (
           <ul className="list">
-            {(disputes.data || []).map((d) => (
+            {rows.map((d) => (
               <li key={d.id}>
                 <div>
-                  <strong>#{d.id} · contract {d.contract}</strong>
+                  <strong>
+                    <Link to={`/admin/disputes/${d.id}`}>#{d.id}</Link> · contract {d.contract}
+                  </strong>
                   <p>{d.reason}</p>
                   {d.resolution && <p className="hint">{d.resolution}</p>}
                 </div>

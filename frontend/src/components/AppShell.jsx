@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
+import { useInbox } from "../hooks/useInbox";
 import { ROLE_HOME, ROLE_NAV } from "../navConfig";
 import { useTheme } from "../theme";
 
@@ -18,6 +19,7 @@ export default function AppShell({ role }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
 
+  const inbox = useInbox(role);
   const nav = ROLE_NAV[role] || { primary: [], more: [] };
   const moreActive = nav.more.some((item) =>
     item.end ? location.pathname === item.to : location.pathname.startsWith(item.to)
@@ -68,6 +70,15 @@ export default function AppShell({ role }) {
               <span className="top-user">{user?.display_name || user?.username}</span>
               <span className="top-role">{ROLE_LABEL[role] || role}</span>
             </div>
+
+            <NavLink
+              to={`/${role}/notifications`}
+              className={({ isActive }) => `bell-btn ${isActive ? "active" : ""}`}
+              aria-label="Уведомления"
+            >
+              Входящие
+              {inbox.items.length > 0 && <em>{inbox.items.length}</em>}
+            </NavLink>
 
             <button
               type="button"

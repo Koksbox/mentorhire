@@ -50,7 +50,7 @@ export default function CompanyDashboard() {
         title="Обзор"
         subtitle="Один поток: запрос → ментор → оплата этапов → кандидаты → найм."
         actions={
-          <Link className="btn primary" to="/company/requests">
+          <Link className="btn primary" to="/company/requests/new">
             Новый запрос
           </Link>
         }
@@ -89,7 +89,7 @@ export default function CompanyDashboard() {
                       {labelOf(MILESTONE_STATUS, m.status)}
                     </p>
                   </div>
-                  <Link className="btn primary" to="/company/contracts">
+                  <Link className="btn primary" to={`/company/contracts/${m.contract.id}`}>
                     Подтвердить
                   </Link>
                 </li>
@@ -128,9 +128,12 @@ export default function CompanyDashboard() {
                       Ментор {c.mentor_name} · {labelOf(ESCROW_STATUS, c.escrow_status)}
                     </p>
                   </div>
-                  <StatusPill tone={toneOfStatus("contract", c.status)}>
-                    {labelOf(CONTRACT_STATUS, c.status)}
-                  </StatusPill>
+                  <div className="actions">
+                    <StatusPill tone={toneOfStatus("contract", c.status)}>
+                      {labelOf(CONTRACT_STATUS, c.status)}
+                    </StatusPill>
+                    <Link className="btn" to={`/company/contracts/${c.id}`}>Открыть</Link>
+                  </div>
                 </li>
               ))}
             </ul>

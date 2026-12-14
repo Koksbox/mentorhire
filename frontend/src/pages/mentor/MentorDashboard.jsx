@@ -15,10 +15,10 @@ export default function MentorDashboard() {
   const contractList = contracts.data || [];
   const enrollmentList = enrollments.data || [];
   const pendingReview = enrollmentList.flatMap((e) =>
-    (e.tasks || []).filter((t) => t.status === "submitted").map((t) => ({ ...t, student: e.student_name }))
+    (e.tasks || []).filter((t) => t.status === "submitted").map((t) => ({ ...t, student: e.student_name, enrollmentId: e.id }))
   );
   const pendingMilestones = contractList.flatMap((c) =>
-    (c.milestones || []).filter((m) => m.status === "pending").map((m) => ({ ...m, titleFull: c.request_title }))
+    (c.milestones || []).filter((m) => m.status === "pending").map((m) => ({ ...m, titleFull: c.request_title, contractId: c.id }))
   );
 
   const next = mentorNextStep({ contracts: contractList, enrollments: enrollmentList });
@@ -56,7 +56,7 @@ export default function MentorDashboard() {
             <EmptyState
               title="Нет работ на проверке"
               text="Когда студент сдаст задачу — она появится здесь."
-              action={<Link className="btn" to="/mentor/teaching">К обучению</Link>}
+              action={<Link className="btn" to="/mentor/enrollments">К обучению</Link>}
             />
           ) : (
             <ul className="list">
@@ -68,7 +68,7 @@ export default function MentorDashboard() {
                       {t.student} · {labelOf(TASK_STATUS, t.status)}
                     </p>
                   </div>
-                  <Link className="btn primary" to="/mentor/teaching">
+                  <Link className="btn primary" to={`/mentor/enrollments/${t.enrollmentId}`}>
                     Проверить
                   </Link>
                 </li>
@@ -93,7 +93,7 @@ export default function MentorDashboard() {
                     <StatusPill tone={toneOfStatus("milestone", m.status)}>
                       {labelOf(MILESTONE_STATUS, m.status)}
                     </StatusPill>
-                    <Link className="btn" to="/mentor/contracts">
+                    <Link className="btn" to={`/mentor/contracts/${m.contractId}`}>
                       Сдать
                     </Link>
                   </div>
