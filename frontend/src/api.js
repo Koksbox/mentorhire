@@ -52,4 +52,27 @@ export function logout() {
   localStorage.removeItem("refresh");
 }
 
+export async function downloadFile(path, filename) {
+  const res = await fetch(`${API_URL}${path}`, { headers: { ...authHeaders() } });
+  if (!res.ok) {
+    const text = await res.text();
+    let detail = res.statusText;
+    try {
+      detail = JSON.parse(text).detail || detail;
+    } catch {
+      detail = text || detail;
+    }
+    const err = new Error(detail);
+    err.status = res.status;
+    throw err;
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export { API_URL };

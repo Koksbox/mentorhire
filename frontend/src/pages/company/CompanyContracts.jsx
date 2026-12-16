@@ -12,10 +12,10 @@ import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, P
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function CompanyContracts() {
-  const contracts = useApi("/contracts/");
+  const [status, setStatus] = useState("all");
+  const contracts = useApi(status === "all" ? "/contracts/" : `/contracts/?status=${status}`);
   const { msg, flash } = useToast();
   const [busy, setBusy] = useState(null);
-  const [status, setStatus] = useState("all");
 
   async function approve(id) {
     setBusy(id);
@@ -34,9 +34,9 @@ export default function CompanyContracts() {
     }
   }
 
-  if (contracts.loading) return <LoadingBlock />;
+  if (contracts.loading && !contracts.data) return <LoadingBlock />;
 
-  const list = (contracts.data || []).filter((item) => status === "all" || item.status === status);
+  const list = contracts.data || [];
   const waiting = list.flatMap((c) => (c.milestones || []).filter((m) => m.status === "submitted")).length;
 
   return (

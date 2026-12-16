@@ -43,7 +43,7 @@ class TrainingRequestSerializer(serializers.ModelSerializer):
             "skill_levels",
             "required_skills",
         )
-        read_only_fields = ("company", "status", "created_at")
+        read_only_fields = ("company", "created_at")
 
 
     def get_required_skills(self, obj):

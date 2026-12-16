@@ -2,13 +2,16 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import ProgressTrack from "../../components/ProgressTrack";
-import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { HIRE_STATUS, TASK_STATUS, labelOf, toneOfStatus } from "../../labels";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function MentorTeaching() {
   const { id } = useParams();
-  const enrollments = useApi("/enrollments/");
+  const [status, setStatus] = useState("all");
+  const enrollments = useApi(
+    id ? "/enrollments/" : status === "all" ? "/enrollments/" : `/enrollments/?status=${status}`
+  );
   const { msg, flash } = useToast();
   const [taskTitle, setTaskTitle] = useState("");
   const [reviewNote, setReviewNote] = useState("");
@@ -24,6 +27,17 @@ export default function MentorTeaching() {
         body: JSON.stringify({ title: taskTitle.trim(), description: "Задание от ментора" }),
       });
       flash("Задача выдана");
+      await enrollments.reload();
+    } catch (err) {
+      flash(String(err.message));
+    }
+  }
+
+  async function removeTask(taskId) {
+    if (!window.confirm("Удалить задачу? Это можно только пока её не сдали.")) return;
+    try {
+      await api(`/tasks/${taskId}/`, { method: "DELETE" });
+      flash("Задача удалена");
       await enrollments.reload();
     } catch (err) {
       flash(String(err.message));
@@ -72,7 +86,19 @@ export default function MentorTeaching() {
         actions={id ? <Link className="btn ghost" to="/mentor/enrollments">Все обучения</Link> : null}
       />
       <Banner>{msg}</Banner>
-      <ErrorText>{enrollments.error}</ErrorText>
+      <ErrorText onRetry={enrollments.reload}>{enrollments.error}</ErrorText>
+      {!id && (
+        <FilterChips
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: "Все" },
+            { value: "active", label: "Идут" },
+            { value: "completed", label: "Завершены" },
+            { value: "dropped", label: "Прерваны" },
+          ]}
+        />
+      )}
 
       {id && (
         <Panel title="Шаблоны">
@@ -131,6 +157,9 @@ export default function MentorTeaching() {
                       <button className="btn ok" onClick={() => reviewTask(t.id, "done")}>Принять</button>
                       <button className="btn danger" onClick={() => reviewTask(t.id, "revision")}>Доработать</button>
                     </div>
+                  )}
+                  {t.status === "todo" && (
+                    <button type="button" className="btn" onClick={() => removeTask(t.id)}>Удалить</button>
                   )}
                 </li>
               ))}

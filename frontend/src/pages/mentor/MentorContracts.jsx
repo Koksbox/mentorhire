@@ -5,10 +5,10 @@ import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, P
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function MentorContracts() {
-  const contracts = useApi("/contracts/");
+  const [status, setStatus] = useState("all");
+  const contracts = useApi(status === "all" ? "/contracts/" : `/contracts/?status=${status}`);
   const { msg, flash } = useToast();
   const [busy, setBusy] = useState(null);
-  const [status, setStatus] = useState("all");
 
   async function submitMilestone(id) {
     setBusy(id);
@@ -23,8 +23,8 @@ export default function MentorContracts() {
     }
   }
 
-  if (contracts.loading) return <LoadingBlock />;
-  const list = (contracts.data || []).filter((item) => status === "all" || item.status === status);
+  if (contracts.loading && !contracts.data) return <LoadingBlock />;
+  const list = contracts.data || [];
 
   return (
     <div className="stack-page">

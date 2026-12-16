@@ -2,13 +2,16 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
 import ProgressTrack from "../../components/ProgressTrack";
-import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { HIRE_STATUS, TASK_STATUS, labelOf, toneOfStatus } from "../../labels";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function StudentLearning() {
   const { id } = useParams();
-  const enrollments = useApi("/enrollments/");
+  const [status, setStatus] = useState("all");
+  const enrollments = useApi(
+    id ? "/enrollments/" : status === "all" ? "/enrollments/" : `/enrollments/?status=${status}`
+  );
   const { msg, flash } = useToast();
   const [submission, setSubmission] = useState("");
 
@@ -41,7 +44,19 @@ export default function StudentLearning() {
         actions={id ? <Link className="btn ghost" to="/student/enrollments">Все обучения</Link> : null}
       />
       <Banner>{msg}</Banner>
-      <ErrorText>{enrollments.error}</ErrorText>
+      <ErrorText onRetry={enrollments.reload}>{enrollments.error}</ErrorText>
+      {!id && (
+        <FilterChips
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: "Все" },
+            { value: "active", label: "Идут" },
+            { value: "completed", label: "Завершены" },
+            { value: "dropped", label: "Прерваны" },
+          ]}
+        />
+      )}
 
       {id && (
         <Panel title="Текст сдачи">

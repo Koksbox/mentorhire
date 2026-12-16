@@ -203,9 +203,13 @@ def save_request(company, validated, instance=None):
     skill_ids = validated.pop("skill_ids", [] if instance is None else None)
     skill_levels = validated.pop("skill_levels", {})
     if instance is None:
+        validated.pop("status", None)
         instance = TrainingRequest.objects.create(company=company, **validated)
         skill_ids = skill_ids or []
     else:
+        if "status" in validated and validated["status"] != instance.status:
+            if validated["status"] not in ("closed", "cancelled"):
+                raise ContractError("Закрыть запрос можно только статусом closed или cancelled")
         for attr, value in validated.items():
             setattr(instance, attr, value)
         instance.save()

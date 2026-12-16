@@ -18,7 +18,7 @@ export default function ContractDetail({ role }) {
   const { msg, flash } = useToast();
   const [busy, setBusy] = useState(null);
   const [disputeFor, setDisputeFor] = useState(null);
-  const [reason, setReason] = useState("Этап сдан не по критериям");
+  const [reason, setReason] = useState("");
 
   const back = role === "company" ? "/company/contracts" : "/mentor/contracts";
   const data = contract.data;
@@ -45,6 +45,20 @@ export default function ContractDetail({ role }) {
     try {
       await api(`/milestones/${milestoneId}/submit/`, { method: "POST", body: "{}" });
       flash("Этап отправлен компании");
+      await contract.reload();
+    } catch (err) {
+      flash(String(err.message));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function cancelContract() {
+    if (!window.confirm("Отменить контракт? Новые выплаты остановятся, удержанное вернётся один раз.")) return;
+    setBusy("cancel");
+    try {
+      await api(`/contracts/${id}/cancel/`, { method: "POST", body: "{}" });
+      flash("Контракт отменён");
       await contract.reload();
     } catch (err) {
       flash(String(err.message));
@@ -102,6 +116,11 @@ export default function ContractDetail({ role }) {
             <StatusPill tone={toneOfStatus("contract", data.status)}>
               {labelOf(CONTRACT_STATUS, data.status)}
             </StatusPill>
+            {data.status !== "cancelled" && data.status !== "completed" && (
+              <button type="button" className="btn danger" disabled={busy === "cancel"} onClick={cancelContract}>
+                Отменить
+              </button>
+            )}
             <Link className="btn ghost" to={back}>К списку</Link>
           </div>
         }

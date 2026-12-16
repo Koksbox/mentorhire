@@ -9,14 +9,15 @@ const FILTERS = [
   { value: "applied", label: "На рассмотрении" },
   { value: "selected", label: "Приняты" },
   { value: "rejected", label: "Отклонены" },
+  { value: "withdrawn", label: "Отозваны" },
 ];
 
 export default function StudentApplications() {
-  const apps = useApi("/applications/");
   const [status, setStatus] = useState("all");
+  const apps = useApi(status === "all" ? "/applications/" : `/applications/?status=${status}`);
 
-  if (apps.loading) return <LoadingBlock />;
-  const list = (apps.data || []).filter((item) => status === "all" || item.status === status);
+  if (apps.loading && !apps.data) return <LoadingBlock />;
+  const list = apps.data || [];
 
   return (
     <div className="stack-page">

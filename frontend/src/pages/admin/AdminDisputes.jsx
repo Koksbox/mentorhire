@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../../api";
-import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
 export default function AdminDisputes() {
   const { id } = useParams();
-  const disputes = useApi("/disputes/");
+  const [status, setStatus] = useState("all");
+  const disputes = useApi(status === "all" ? "/disputes/" : `/disputes/?status=${status}`);
   const { msg, flash } = useToast();
   const [busy, setBusy] = useState(null);
 
@@ -26,7 +27,7 @@ export default function AdminDisputes() {
     }
   }
 
-  if (disputes.loading) return <LoadingBlock />;
+  if (disputes.loading && !disputes.data) return <LoadingBlock />;
   const rows = (disputes.data || []).filter((item) => !id || String(item.id) === String(id));
 
   return (
@@ -38,7 +39,19 @@ export default function AdminDisputes() {
         actions={id ? <Link className="btn ghost" to="/admin/disputes">Все споры</Link> : null}
       />
       <Banner>{msg}</Banner>
-      <ErrorText>{disputes.error}</ErrorText>
+      <ErrorText onRetry={disputes.reload}>{disputes.error}</ErrorText>
+      {!id && (
+        <FilterChips
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: "all", label: "Все" },
+            { value: "open", label: "Открытые" },
+            { value: "resolved_release", label: "Выплата" },
+            { value: "resolved_refund", label: "Возврат" },
+          ]}
+        />
+      )}
       <Panel accent>
         {rows.length === 0 ? (
           <EmptyState title={id ? "Спор не найден" : "Споров нет"} text={id ? "Проверьте номер спора." : "Хороший сценарий для защиты"} />

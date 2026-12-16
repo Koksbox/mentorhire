@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { api } from "../../api";
 import { REQUEST_STATUS, labelOf } from "../../labels";
-import { EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
-import { useApi } from "../../hooks/useApi";
+import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { useApi, useToast } from "../../hooks/useApi";
 
 const FILTERS = [
   { value: "all", label: "Все" },
@@ -13,11 +14,26 @@ const FILTERS = [
 ];
 
 export default function CompanyRequests() {
-  const requests = useApi("/training-requests/");
   const [status, setStatus] = useState("all");
+  const requests = useApi(status === "all" ? "/training-requests/" : `/training-requests/?status=${status}`);
+  const { msg, flash } = useToast();
 
-  if (requests.loading) return <LoadingBlock />;
-  const list = (requests.data || []).filter((item) => status === "all" || item.status === status);
+  async function closeRequest(id) {
+    if (!window.confirm("Закрыть запрос? Строка останется, новые менторы на него не подберутся.")) return;
+    try {
+      await api(`/training-requests/${id}/`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "closed" }),
+      });
+      flash("Запрос закрыт");
+      await requests.reload();
+    } catch (err) {
+      flash(String(err.message));
+    }
+  }
+
+  if (requests.loading && !requests.data) return <LoadingBlock />;
+  const list = requests.data || [];
 
   return (
     <div className="stack-page">
@@ -31,6 +47,7 @@ export default function CompanyRequests() {
           </Link>
         }
       />
+      <Banner>{msg}</Banner>
       <ErrorText onRetry={requests.reload}>{requests.error}</ErrorText>
       <FilterChips value={status} onChange={setStatus} options={FILTERS} />
 
@@ -65,6 +82,11 @@ export default function CompanyRequests() {
                     <Link className="btn ghost" to={`/company/requests/${item.id}/edit`}>
                       Изменить
                     </Link>
+                  )}
+                  {item.status !== "closed" && item.status !== "cancelled" && (
+                    <button type="button" className="btn" onClick={() => closeRequest(item.id)}>
+                      Закрыть
+                    </button>
                   )}
                 </div>
               </li>

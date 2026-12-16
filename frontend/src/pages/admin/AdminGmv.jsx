@@ -1,46 +1,49 @@
-import { useMemo } from "react";
+import { useState } from "react";
 import { ErrorText, LoadingBlock, PageHeader, Panel, StatGrid } from "../../components/ui";
 import { useApi } from "../../hooks/useApi";
 
 export default function AdminGmv() {
-  const stats = useApi("/analytics/admin/");
-  const txs = useApi("/escrow/transactions/");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const params = new URLSearchParams();
+  if (from) params.set("from", from);
+  if (to) params.set("to", to);
+  const query = params.toString();
+  const gmv = useApi(`/analytics/gmv/${query ? `?${query}` : ""}`);
 
-  const months = useMemo(() => {
-    const bucket = new Map();
-    (txs.data || []).forEach((tx) => {
-      const key = String(tx.created_at || "").slice(0, 7) || "—";
-      const row = bucket.get(key) || { month: key, release: 0, fee: 0, count: 0 };
-      const amount = Number(tx.amount) || 0;
-      if (tx.tx_type === "release") row.release += amount;
-      if (tx.tx_type === "fee") row.fee += amount;
-      row.count += 1;
-      bucket.set(key, row);
-    });
-    return [...bucket.values()].sort((a, b) => a.month.localeCompare(b.month));
-  }, [txs.data]);
-
-  if (stats.loading) return <LoadingBlock />;
+  if (gmv.loading && !gmv.data) return <LoadingBlock />;
+  const data = gmv.data || {};
+  const months = data.months || [];
 
   return (
     <div className="stack-page">
       <PageHeader
         eyebrow="Админ"
         title="GMV и комиссия"
-        subtitle="Выплаченный объём и комиссия платформы по месяцам транзакций."
+        subtitle="Выплаты released, комиссия и разрез по месяцам. Чужая роль этот отчёт не получает."
       />
-      <ErrorText onRetry={() => { stats.reload(); txs.reload(); }}>{stats.error || txs.error}</ErrorText>
+      <form className="row" onSubmit={(e) => e.preventDefault()}>
+        <label className="field">
+          С
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </label>
+        <label className="field">
+          По
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+        </label>
+      </form>
+      <ErrorText onRetry={gmv.reload}>{gmv.error}</ErrorText>
       <StatGrid
         items={[
-          { value: stats.data?.gmv_released ?? "—", label: "GMV released" },
-          { value: stats.data?.platform_commission ?? "—", label: "Комиссия" },
-          { value: stats.data?.active_contracts ?? "—", label: "Активные контракты" },
-          { value: stats.data?.completed_contracts ?? "—", label: "Завершённые" },
+          { value: data.released_sum ?? "—", label: "Выплачено" },
+          { value: data.fee_sum ?? "—", label: "Комиссия" },
+          { value: data.active_contracts ?? "—", label: "Активные контракты" },
+          { value: data.completed_contracts ?? "—", label: "Завершённые" },
         ]}
       />
       <Panel title="По месяцам" accent>
         {months.length === 0 ? (
-          <p className="hint">Транзакций ещё нет.</p>
+          <p className="hint">За этот период выплат нет.</p>
         ) : (
           <ul className="list">
             {months.map((row) => (
@@ -48,7 +51,7 @@ export default function AdminGmv() {
                 <div>
                   <strong>{row.month}</strong>
                   <p>
-                    операций {row.count} · release {row.release} · комиссия {row.fee}
+                    операций {row.operations} · release {row.release_sum} · комиссия {row.fee_sum}
                   </p>
                 </div>
               </li>

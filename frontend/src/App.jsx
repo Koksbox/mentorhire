@@ -50,7 +50,7 @@ function Guard({ role, children }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="boot-screen">Загрузка MentorHire…</div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (role && user.role !== role && user.role !== "admin") {
+  if (role && user.role !== role) {
     return <Navigate to="/403" replace />;
   }
   return children;
@@ -158,7 +158,7 @@ export default function App() {
         <Route path="analytics/gmv" element={<AdminGmv />} />
         <Route path="documents" element={<DocumentsPage roleLabel="Админ" />} />
         <Route path="notifications" element={<NotificationsPage />} />
-        <Route path="faq" element={<FaqPage audience="admin" title="FAQ платформы" />} />
+        <Route path="faq" element={<FaqPage audience="admin" title="FAQ платформы" canEdit />} />
         <Route path="profile" element={<AdminProfile />} />
       </Route>
 

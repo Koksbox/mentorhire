@@ -7,7 +7,7 @@
 ## Стек
 
 - Backend: Django 5 + DRF + SimpleJWT + PostgreSQL (SQLite fallback)
-- Frontend: React (Vite)
+- Frontend: React (Vite). Страницы ходят в API сами, из браузера, с JWT в `localStorage`. Правила денег, ролей и уникальности остаются на сервере: экран только показывает ответ и передаёт поля формы.
 - Infra: Docker Compose
 
 ## Быстрый старт (локально, без Docker)
@@ -33,6 +33,21 @@ npm run dev
 - API: http://127.0.0.1:8000/api/  
 - Swagger: http://127.0.0.1:8000/api/docs/  
 - UI: http://127.0.0.1:5173/
+
+Оба процесса нужны вместе: без `runserver` кабинет не загрузит данные, без `npm run dev` не откроется интерфейс.
+
+## Разделы и доступ
+
+Гость видит главную, вход, регистрацию и юридические страницы. После входа открывается кабинет роли. Чужой кабинет показывает экран «Нет доступа» со ссылкой в свой. Сервер при этом всё равно отвечает 401 или 403.
+
+| Роль | Куда попадает | Что можно пройти из меню |
+|---|---|---|
+| company | `/company` | запросы, подбор ментора, контракты и отмена, кандидаты, аналитика за период, документы, FAQ, профиль |
+| mentor | `/mentor` | открытые запросы, контракты и сдача этапа, пул и заявки, обучение и задачи, заработок, навыки, документы, FAQ, профиль |
+| student | `/student` | контракты и заявка, фильтр своих заявок, сдача задач, навыки, карьера, документы, FAQ, профиль |
+| admin | `/admin` | пользователи и блокировка, навыки, споры, журнал и CSV, GMV, документы, FAQ с правкой, профиль |
+
+Выход — пункт «Выйти» в меню кабинета. Неверный пароль остаётся на странице входа с текстом ошибки, поля не стираются.
 
 ## Docker Compose
 
@@ -98,8 +113,11 @@ GET  /api/contracts/{id}/student-pool/
 POST /api/contracts/{id}/select-student/
 POST /api/milestones/{id}/submit/
 POST /api/milestones/{id}/approve/          # event_id для идемпотентности
-GET  /api/escrow/transactions/
-GET  /api/analytics/admin/
+GET  /api/analytics/company/?from=&to=
+GET  /api/analytics/gmv/?from=&to=
+GET  /api/analytics/ledger/?format=csv
+GET  /api/analytics/mentor/
+POST /api/contracts/{id}/cancel/
 GET  /api/documents/
 POST /api/documents/{id}/sign/
 GET  /api/faq/?audience=company|mentor|student|admin

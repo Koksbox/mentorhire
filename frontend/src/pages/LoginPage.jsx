@@ -35,7 +35,7 @@ export default function LoginPage() {
       await login(username, password);
       await refreshMe();
     } catch (err) {
-      setError(String(err.message || err));
+      setError(err.status === 401 ? "Неверный логин или пароль" : String(err.message || err));
     } finally {
       setBusy(false);
     }

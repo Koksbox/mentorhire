@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api";
 import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
@@ -19,15 +19,12 @@ const ROLE_LABEL = {
 };
 
 export default function AdminUsers() {
-  const users = useApi("/users/");
-  const { msg, flash } = useToast();
   const [role, setRole] = useState("all");
+  const users = useApi(role === "all" ? "/users/" : `/users/?role=${role}`);
+  const { msg, flash } = useToast();
   const [busy, setBusy] = useState(null);
 
-  const list = useMemo(
-    () => (users.data || []).filter((user) => role === "all" || user.role === role),
-    [users.data, role]
-  );
+  const list = users.data || [];
 
   async function toggle(user) {
     const next = user.is_active ? "заблокировать" : "разблокировать";
@@ -44,7 +41,7 @@ export default function AdminUsers() {
     }
   }
 
-  if (users.loading) return <LoadingBlock />;
+  if (users.loading && !users.data) return <LoadingBlock />;
 
   return (
     <div className="stack-page">

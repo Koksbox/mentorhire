@@ -4,7 +4,7 @@ import { TextInput } from "../../components/FormFields";
 import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
-function Tree({ nodes, onDelete }) {
+function Tree({ nodes, onDelete, onRename }) {
   if (!nodes?.length) return null;
   return (
     <ul className="skill-tree">
@@ -12,11 +12,14 @@ function Tree({ nodes, onDelete }) {
         <li key={node.id}>
           <div className="skill-tree-row">
             <strong>{node.name}</strong>
+            <button type="button" className="btn" onClick={() => onRename(node)}>
+              Изменить
+            </button>
             <button type="button" className="btn danger" onClick={() => onDelete(node)}>
               Удалить
             </button>
           </div>
-          <Tree nodes={node.children} onDelete={onDelete} />
+          <Tree nodes={node.children} onDelete={onDelete} onRename={onRename} />
         </li>
       ))}
     </ul>
@@ -61,6 +64,26 @@ export default function AdminSkills() {
       flash(String(err.message));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function rename(node) {
+    const next = window.prompt("Новое название", node.name);
+    if (next === null) return;
+    const name = next.trim();
+    if (!name) {
+      flash("Пустое название не сохраняется");
+      return;
+    }
+    try {
+      await api(`/skills/${node.id}/`, {
+        method: "PATCH",
+        body: JSON.stringify({ name }),
+      });
+      flash("Навык обновлён");
+      await tree.reload();
+    } catch (err) {
+      flash(String(err.message));
     }
   }
 
@@ -112,7 +135,7 @@ export default function AdminSkills() {
         {(tree.data || []).length === 0 ? (
           <EmptyState title="Справочник пуст" />
         ) : (
-          <Tree nodes={tree.data} onDelete={remove} />
+          <Tree nodes={tree.data} onDelete={remove} onRename={rename} />
         )}
       </Panel>
     </div>
