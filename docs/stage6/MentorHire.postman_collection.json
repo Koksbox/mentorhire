@@ -1,0 +1,89 @@
+{
+  "info": {
+    "name": "MentorHire API",
+    "description": "Must-методы из спецификации. Сначала папка Вход, токены пишутся в переменные коллекции. База http://127.0.0.1:8000",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "base", "value": "http://127.0.0.1:8000"},
+    {"key": "company", "value": ""},
+    {"key": "mentor", "value": ""},
+    {"key": "student", "value": ""},
+    {"key": "admin", "value": ""},
+    {"key": "requestId", "value": ""},
+    {"key": "contractId", "value": ""},
+    {"key": "enrollmentId", "value": ""},
+    {"key": "taskId", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Вход",
+      "item": [
+        {
+          "name": "token company",
+          "event": [{"listen": "test", "script": {"exec": ["const b = pm.response.json();", "pm.collectionVariables.set('company', b.access);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"username\":\"company\",\"password\":\"company123\"}"}, "url": "{{base}}/api/auth/token/"}
+        },
+        {
+          "name": "token mentor",
+          "event": [{"listen": "test", "script": {"exec": ["pm.collectionVariables.set('mentor', pm.response.json().access);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"username\":\"mentor\",\"password\":\"mentor123\"}"}, "url": "{{base}}/api/auth/token/"}
+        },
+        {
+          "name": "token student",
+          "event": [{"listen": "test", "script": {"exec": ["pm.collectionVariables.set('student', pm.response.json().access);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"username\":\"student1\",\"password\":\"student123\"}"}, "url": "{{base}}/api/auth/token/"}
+        },
+        {
+          "name": "token admin",
+          "event": [{"listen": "test", "script": {"exec": ["pm.collectionVariables.set('admin', pm.response.json().access);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"username\":\"admin\",\"password\":\"admin123\"}"}, "url": "{{base}}/api/auth/token/"}
+        },
+        {
+          "name": "token wrong password 401",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"username\":\"company\",\"password\":\"nope\"}"}, "url": "{{base}}/api/auth/token/"}
+        },
+        {
+          "name": "register bad 400",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"username\":\"x\",\"role\":\"student\"}"}, "url": "{{base}}/api/auth/register/"}
+        }
+      ]
+    },
+    {
+      "name": "Профиль и навыки",
+      "item": [
+        {"name": "me 401", "request": {"method": "GET", "url": "{{base}}/api/me/"}},
+        {"name": "me company", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{company}}"}], "url": "{{base}}/api/me/"}},
+        {"name": "users forbidden 403", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{company}}"}], "url": "{{base}}/api/users/"}},
+        {"name": "users by role", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{admin}}"}], "url": "{{base}}/api/users/?role=student"}},
+        {"name": "users bad role 400", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{admin}}"}], "url": "{{base}}/api/users/?role=nope"}},
+        {"name": "skills", "request": {"method": "GET", "url": "{{base}}/api/skills/"}},
+        {"name": "skill tree", "request": {"method": "GET", "url": "{{base}}/api/skills/tree/"}},
+        {"name": "faq", "request": {"method": "GET", "url": "{{base}}/api/faq/?audience=all"}}
+      ]
+    },
+    {
+      "name": "Запросы и контракты",
+      "item": [
+        {"name": "requests", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{company}}"}], "url": "{{base}}/api/training-requests/?status=open"}},
+        {"name": "requests bad status 400", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{company}}"}], "url": "{{base}}/api/training-requests/?status=nope"}},
+        {"name": "contracts mentor", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{mentor}}"}], "url": "{{base}}/api/contracts/?status=active"}},
+        {"name": "applications student", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{student}}"}], "url": "{{base}}/api/applications/?status=applied"}},
+        {"name": "enrollments", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{mentor}}"}], "url": "{{base}}/api/enrollments/?status=active"}},
+        {"name": "mentor profile as student 403", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{student}}"}], "url": "{{base}}/api/profiles/mentor/"}}
+      ]
+    },
+    {
+      "name": "Отчёты",
+      "item": [
+        {"name": "company conversion", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{company}}"}], "url": "{{base}}/api/analytics/company/"}},
+        {"name": "company from after to 400", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{company}}"}], "url": "{{base}}/api/analytics/company/?from=2026-12-31&to=2026-01-01"}},
+        {"name": "gmv forbidden 403", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{company}}"}], "url": "{{base}}/api/analytics/gmv/"}},
+        {"name": "gmv", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{admin}}"}], "url": "{{base}}/api/analytics/gmv/"}},
+        {"name": "ledger", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{admin}}"}], "url": "{{base}}/api/analytics/ledger/"}},
+        {"name": "ledger csv", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{admin}}"}], "url": "{{base}}/api/analytics/ledger/?format=csv"}},
+        {"name": "mentor earnings", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{mentor}}"}], "url": "{{base}}/api/analytics/mentor/"}}
+      ]
+    }
+  ]
+}

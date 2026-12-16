@@ -20,6 +20,7 @@ python -m venv .venv
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_demo
+python manage.py seed_volume
 python manage.py runserver
 ```
 
@@ -52,6 +53,10 @@ Backend ждёт healthy Postgres, frontend — Vite на `:5173`.
 | admin     | admin123    | Админ    |
 
 Сид создаёт иерархию навыков (Backend → Python → Django …), демо-запрос TechCorp, контракт с ментором Анной, escrow **HELD** на весь бюджет, 2 enrollment и стартовые задачи.
+
+`seed_volume` добавляет отдельные учётки `company_vol`, `mentor_vol` и `student_v01`…`student_v12` с теми же паролями роли и не меньше 12 строк на запрос, контракт, обучение, задачу, заявку, этап, escrow, FAQ и спор. Демо-контракт TechCorp эта команда не перезаписывает.
+
+Прогон Must-эндпоинтов: `python manage.py smoke_stage6`. Коллекция для Postman и матрица трассируемости лежат в `docs/stage6/`.
 
 ## Сценарий защиты (сквозной демо-флоу)
 
