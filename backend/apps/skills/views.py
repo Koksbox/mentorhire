@@ -4,38 +4,51 @@ from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdminRole
 
-from .models import ProfileSkill, Skill
 from .serializers import ProfileSkillSerializer, SkillSerializer
-from .services import build_skill_tree
+from .services import (
+    attach_profile_skill,
+    build_skill_tree,
+    create_skill,
+    delete_my_skill,
+    delete_skill,
+    my_skills,
+    skills_queryset,
+    update_skill,
+)
 
 
 class SkillListView(generics.ListCreateAPIView):
-    queryset = Skill.objects.select_related("parent").all()
     serializer_class = SkillSerializer
+
+    def get_queryset(self):
+        return skills_queryset()
 
     def get_permissions(self):
         if self.request.method == "POST":
             return [IsAdminRole()]
         return [permissions.AllowAny()]
 
+    def perform_create(self, serializer):
+        serializer.instance = create_skill(serializer.validated_data)
+
 
 class SkillDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Skill.objects.all()
     serializer_class = SkillSerializer
+
+    def get_queryset(self):
+        return skills_queryset()
 
     def get_permissions(self):
         if self.request.method in ("GET", "HEAD", "OPTIONS"):
             return [permissions.AllowAny()]
         return [IsAdminRole()]
 
+    def perform_update(self, serializer):
+        serializer.instance = update_skill(serializer.instance, serializer.validated_data)
+
     def destroy(self, request, *args, **kwargs):
-        skill = self.get_object()
-        if skill.children.exists() or skill.profile_links.exists():
-            return Response(
-                {"detail": "Навык связан с профилями или имеет дочерние — удаление запрещено"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        return super().destroy(request, *args, **kwargs)
+        delete_skill(kwargs["pk"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class SkillTreeView(APIView):
@@ -49,19 +62,23 @@ class MySkillsView(generics.ListCreateAPIView):
     serializer_class = ProfileSkillSerializer
 
     def get_queryset(self):
-        return ProfileSkill.objects.filter(user=self.request.user).select_related("skill")
+        return my_skills(self.request.user)
 
     def perform_create(self, serializer):
-        owner = (
-            ProfileSkill.OwnerType.MENTOR
-            if self.request.user.role == "mentor"
-            else ProfileSkill.OwnerType.STUDENT
+        link = attach_profile_skill(
+            self.request.user,
+            serializer.validated_data["skill"],
+            serializer.validated_data["level"],
         )
-        serializer.save(user=self.request.user, owner_type=owner)
+        serializer.instance = link
 
 
 class MySkillDeleteView(generics.DestroyAPIView):
     serializer_class = ProfileSkillSerializer
 
     def get_queryset(self):
-        return ProfileSkill.objects.filter(user=self.request.user)
+        return my_skills(self.request.user)
+
+    def destroy(self, request, *args, **kwargs):
+        delete_my_skill(request.user, kwargs["pk"])
+        return Response(status=status.HTTP_204_NO_CONTENT)

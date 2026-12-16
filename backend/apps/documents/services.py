@@ -3,7 +3,11 @@
 from django.db import transaction
 from django.utils import timezone
 
-from apps.documents.models import DocumentSignature, PlatformDocument
+from django.db.models import Q
+
+from apps.accounts.models import User
+from apps.common.exceptions import ApiError
+from apps.documents.models import DocumentSignature, FAQItem, PlatformDocument
 
 
 def _ensure_signature(document, user, party_role):
@@ -176,9 +180,9 @@ def create_completion_cert(enrollment, created_by=None):
 def sign_document(document: PlatformDocument, user, *, accept=True, comment="") -> PlatformDocument:
     sig = document.signatures.select_for_update().filter(signer=user).first()
     if not sig:
-        raise PermissionError("Вы не являетесь стороной этого документа")
+        raise ApiError("Вы не являетесь стороной этого документа", status=403)
     if sig.status != DocumentSignature.Status.PENDING:
-        raise ValueError("Подпись уже проставлена")
+        raise ApiError("Подпись уже проставлена")
 
     sig.status = DocumentSignature.Status.SIGNED if accept else DocumentSignature.Status.REJECTED
     sig.comment = comment
@@ -186,3 +190,92 @@ def sign_document(document: PlatformDocument, user, *, accept=True, comment="") 
     sig.save()
     document.refresh_status()
     return document
+
+
+def _prefetch():
+    return PlatformDocument.objects.prefetch_related("signatures", "signatures__signer")
+
+
+def documents_for(user, params):
+    qs = _prefetch()
+    if user.role != User.Role.ADMIN and not user.is_staff:
+        qs = qs.filter(
+            Q(signatures__signer=user)
+            | Q(contract__company=user)
+            | Q(contract__mentor=user)
+            | Q(enrollment__student=user)
+        ).distinct()
+    doc_type = params.get("type")
+    doc_status = params.get("status")
+    if doc_type:
+        qs = qs.filter(doc_type=doc_type)
+    if doc_status:
+        qs = qs.filter(status=doc_status)
+    if params.get("pending_me") == "1":
+        qs = qs.filter(signatures__signer=user, signatures__status="pending").distinct()
+    return qs[:100]
+
+
+def _can_view(user, doc):
+    if user.role == User.Role.ADMIN or user.is_staff:
+        return True
+    if doc.signatures.filter(signer=user).exists():
+        return True
+    if doc.contract_id and user.id in (doc.contract.company_id, doc.contract.mentor_id):
+        return True
+    if doc.enrollment_id and doc.enrollment.student_id == user.id:
+        return True
+    return False
+
+
+def get_document(user, pk):
+    doc = _prefetch().filter(pk=pk).first()
+    if doc is None:
+        raise ApiError("Документ не найден", status=404)
+    if not _can_view(user, doc):
+        raise ApiError("Чужой документ не читается", status=403)
+    return doc
+
+
+def faq_for(audience):
+    qs = FAQItem.objects.filter(is_published=True)
+    if audience and audience != "all":
+        qs = qs.filter(Q(audience=audience) | Q(audience=FAQItem.Audience.ALL))
+    return qs
+
+
+def create_faq(data):
+    question = (data.get("question") or "").strip()
+    answer = (data.get("answer") or "").strip()
+    if not question or not answer:
+        raise ApiError("Пустые question или answer не сохраняются")
+    return FAQItem.objects.create(
+        audience=data.get("audience") or FAQItem.Audience.ALL,
+        category=data.get("category") or "",
+        question=question,
+        answer=answer,
+        order=data.get("order") or 0,
+        is_published=data.get("is_published", True),
+    )
+
+
+def update_faq(pk, data):
+    item = FAQItem.objects.filter(pk=pk).first()
+    if item is None:
+        raise ApiError("Вопрос не найден", status=404)
+    if "question" in data and not str(data["question"]).strip():
+        raise ApiError("Пустой question не сохраняется")
+    if "answer" in data and not str(data["answer"]).strip():
+        raise ApiError("Пустой answer не сохраняется")
+    for field in ("audience", "category", "question", "answer", "order", "is_published"):
+        if field in data:
+            setattr(item, field, data[field])
+    item.save()
+    return item
+
+
+def delete_faq(pk):
+    item = FAQItem.objects.filter(pk=pk).first()
+    if item is None:
+        raise ApiError("Вопрос не найден", status=404)
+    item.delete()

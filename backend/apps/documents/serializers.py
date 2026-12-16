@@ -58,4 +58,4 @@ class PlatformDocumentSerializer(serializers.ModelSerializer):
 class FAQItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = FAQItem
-        fields = ("id", "audience", "category", "question", "answer", "order")
+        fields = ("id", "audience", "category", "question", "answer", "order", "is_published")

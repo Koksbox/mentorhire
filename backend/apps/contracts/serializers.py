@@ -1,7 +1,4 @@
-from django.conf import settings
 from rest_framework import serializers
-
-from apps.skills.models import ProfileSkill, Skill
 
 from .models import (
     ContractMilestone,
@@ -56,41 +53,14 @@ class TrainingRequestSerializer(serializers.ModelSerializer):
         ]
 
     def create(self, validated_data):
-        skill_ids = validated_data.pop("skill_ids", [])
-        skill_levels = validated_data.pop("skill_levels", {})
-        request_obj = TrainingRequest.objects.create(
-            company=self.context["request"].user,
-            **validated_data,
-        )
-        for sid in skill_ids:
-            level = int(skill_levels.get(str(sid), skill_levels.get(sid, 3)))
-            if Skill.objects.filter(pk=sid).exists():
-                ProfileSkill.objects.create(
-                    training_request=request_obj,
-                    skill_id=sid,
-                    level=level,
-                    owner_type=ProfileSkill.OwnerType.REQUEST,
-                )
-        return request_obj
+        from .services import save_request
+
+        return save_request(self.context["request"].user, validated_data)
 
     def update(self, instance, validated_data):
-        skill_ids = validated_data.pop("skill_ids", None)
-        skill_levels = validated_data.pop("skill_levels", {})
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
-        instance.save()
-        if skill_ids is not None:
-            instance.required_skills.all().delete()
-            for sid in skill_ids:
-                level = int(skill_levels.get(str(sid), skill_levels.get(sid, 3)))
-                if Skill.objects.filter(pk=sid).exists():
-                    ProfileSkill.objects.create(
-                        training_request=instance,
-                        skill_id=sid,
-                        level=level,
-                        owner_type=ProfileSkill.OwnerType.REQUEST,
-                    )
-        return instance
+        from .services import save_request
+
+        return save_request(self.context["request"].user, validated_data, instance=instance)
 
 
 class MilestoneSerializer(serializers.ModelSerializer):

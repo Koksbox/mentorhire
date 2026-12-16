@@ -5,6 +5,7 @@ from .views import (
     DocumentListView,
     DocumentSignView,
     FAQAdminCreateView,
+    FAQAdminDetailView,
     FAQListView,
 )
 
@@ -14,4 +15,5 @@ urlpatterns = [
     path("documents/<int:pk>/sign/", DocumentSignView.as_view()),
     path("faq/", FAQListView.as_view()),
     path("faq/admin/", FAQAdminCreateView.as_view()),
+    path("faq/<int:pk>/", FAQAdminDetailView.as_view()),
 ]

@@ -1,5 +1,4 @@
 from django.contrib.auth import get_user_model
-from django.db import transaction
 from rest_framework import serializers
 
 from .models import CompanyProfile, MentorProfile, StudentProfile
@@ -31,31 +30,10 @@ class RegisterSerializer(serializers.Serializer):
     display_name = serializers.CharField(max_length=120, required=False, allow_blank=True)
     company_name = serializers.CharField(max_length=200, required=False, allow_blank=True)
 
-    def validate_username(self, value):
-        if User.objects.filter(username=value).exists():
-            raise serializers.ValidationError("Username already taken")
-        return value
-
-    @transaction.atomic
     def create(self, validated_data):
-        role = validated_data["role"]
-        user = User.objects.create_user(
-            username=validated_data["username"],
-            password=validated_data["password"],
-            email=validated_data.get("email", ""),
-            role=role,
-            display_name=validated_data.get("display_name") or validated_data["username"],
-        )
-        if role == User.Role.COMPANY:
-            CompanyProfile.objects.create(
-                user=user,
-                company_name=validated_data.get("company_name") or f"{user.username} Inc.",
-            )
-        elif role == User.Role.MENTOR:
-            MentorProfile.objects.create(user=user)
-        elif role == User.Role.STUDENT:
-            StudentProfile.objects.create(user=user)
-        return user
+        from .services import register_user
+
+        return register_user(validated_data)
 
 
 class MentorProfileSerializer(serializers.ModelSerializer):

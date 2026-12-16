@@ -10,8 +10,20 @@ from apps.contracts.models import ContractMilestone, TrainingContract
 from apps.payments.models import EscrowAccount, EscrowTransaction
 
 
-class EscrowError(Exception):
+from apps.common.exceptions import ApiError
+
+
+class EscrowError(ApiError):
     pass
+
+
+def transactions_for_party(user):
+    from apps.accounts.models import User
+
+    qs = EscrowTransaction.objects.select_related("contract", "milestone").order_by("-created_at")
+    if user.role == User.Role.ADMIN or user.is_staff:
+        return qs[:100]
+    return (qs.filter(contract__company=user) | qs.filter(contract__mentor=user))[:100]
 
 
 def get_or_create_escrow(contract: TrainingContract) -> EscrowAccount:
@@ -104,6 +116,8 @@ def approve_and_release_milestone(
         .get(pk=milestone.pk)
     )
     contract = milestone.contract
+    if contract.status == TrainingContract.Status.CANCELLED:
+        raise EscrowError("Контракт отменён, новые выплаты не создаются")
     if contract.company_id != actor.id and not actor.is_staff:
         raise EscrowError("Only company can approve milestone")
     if milestone.status not in (

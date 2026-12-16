@@ -3,6 +3,8 @@ from django.urls import path
 from .views import (
     AnalyticsAdminView,
     AnalyticsCompanyView,
+    AnalyticsGmvView,
+    AnalyticsLedgerView,
     AnalyticsMentorView,
     CompanyProfileUpdateView,
     MeView,
@@ -26,4 +28,6 @@ urlpatterns = [
     path("analytics/admin/", AnalyticsAdminView.as_view()),
     path("analytics/company/", AnalyticsCompanyView.as_view()),
     path("analytics/mentor/", AnalyticsMentorView.as_view()),
+    path("analytics/gmv/", AnalyticsGmvView.as_view()),
+    path("analytics/ledger/", AnalyticsLedgerView.as_view()),
 ]

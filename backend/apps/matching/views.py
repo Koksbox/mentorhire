@@ -1,32 +1,38 @@
-from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsCompany, IsMentor
-from apps.contracts.models import TrainingContract, TrainingRequest
+from apps.common.exceptions import ApiError
+from apps.contracts.services import company_request, mentor_contract
 
 from .services import match_mentors, match_students_for_contract
+
+
+def _limit(raw, default):
+    if raw in (None, ""):
+        return default
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        raise ApiError("limit должен быть числом")
+    if value < 1 or value > 100:
+        raise ApiError("limit от 1 до 100")
+    return value
 
 
 class TrainingRequestMatchView(APIView):
     permission_classes = [IsCompany]
 
     def get(self, request, pk):
-        try:
-            tr = TrainingRequest.objects.get(pk=pk, company=request.user)
-        except TrainingRequest.DoesNotExist:
-            return Response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
-        limit = int(request.query_params.get("limit", 10))
-        return Response(match_mentors(tr, limit=limit))
+        training_request = company_request(request.user, pk)
+        return Response(match_mentors(training_request, limit=_limit(request.query_params.get("limit"), 10)))
 
 
 class ContractStudentPoolView(APIView):
     permission_classes = [IsMentor]
 
     def get(self, request, pk):
-        try:
-            contract = TrainingContract.objects.get(pk=pk, mentor=request.user)
-        except TrainingContract.DoesNotExist:
-            return Response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
-        limit = int(request.query_params.get("limit", 20))
-        return Response(match_students_for_contract(contract, limit=limit))
+        contract = mentor_contract(request.user, pk)
+        return Response(
+            match_students_for_contract(contract, limit=_limit(request.query_params.get("limit"), 20))
+        )

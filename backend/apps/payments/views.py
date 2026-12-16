@@ -1,17 +1,11 @@
 from rest_framework import generics
 
-from apps.accounts.models import User
-
-from .models import EscrowTransaction
 from .serializers import EscrowTransactionSerializer
+from .services import transactions_for_party
 
 
 class EscrowTransactionListView(generics.ListAPIView):
     serializer_class = EscrowTransactionSerializer
 
     def get_queryset(self):
-        user = self.request.user
-        qs = EscrowTransaction.objects.select_related("contract", "milestone").all()
-        if user.role == User.Role.ADMIN or user.is_staff:
-            return qs
-        return qs.filter(contract__company=user) | qs.filter(contract__mentor=user)
+        return transactions_for_party(self.request.user)

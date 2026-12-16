@@ -1,10 +1,16 @@
-from django.contrib.auth import get_user_model
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import CompanyProfile, MentorProfile, StudentProfile
+from apps.reports.services import (
+    admin_dashboard,
+    company_conversion,
+    gmv_by_month,
+    ledger_csv,
+    ledger_queryset,
+    mentor_earnings,
+)
+
 from .permissions import IsAdminRole
 from .serializers import (
     AdminUserSerializer,
@@ -14,8 +20,7 @@ from .serializers import (
     StudentProfileSerializer,
     UserSerializer,
 )
-
-User = get_user_model()
+from .services import admin_users, require_profile, role_profile, toggle_block
 
 
 class MetaChoicesView(APIView):
@@ -66,15 +71,14 @@ class RegisterView(APIView):
 
 class MeView(APIView):
     def get(self, request):
-        if not request.user.is_active:
-            return Response({"detail": "Аккаунт заблокирован"}, status=status.HTTP_403_FORBIDDEN)
+        kind, profile = role_profile(request.user)
         data = UserSerializer(request.user).data
-        if request.user.role == User.Role.COMPANY and hasattr(request.user, "company_profile"):
-            data["company_profile"] = CompanyProfileSerializer(request.user.company_profile).data
-        if request.user.role == User.Role.MENTOR and hasattr(request.user, "mentor_profile"):
-            data["mentor_profile"] = MentorProfileSerializer(request.user.mentor_profile).data
-        if request.user.role == User.Role.STUDENT and hasattr(request.user, "student_profile"):
-            data["student_profile"] = StudentProfileSerializer(request.user.student_profile).data
+        if kind == "company" and profile:
+            data["company_profile"] = CompanyProfileSerializer(profile).data
+        if kind == "mentor" and profile:
+            data["mentor_profile"] = MentorProfileSerializer(profile).data
+        if kind == "student" and profile:
+            data["student_profile"] = StudentProfileSerializer(profile).data
         return Response(data)
 
 
@@ -82,132 +86,64 @@ class MentorProfileUpdateView(generics.RetrieveUpdateAPIView):
     serializer_class = MentorProfileSerializer
 
     def get_object(self):
-        return MentorProfile.objects.get(user=self.request.user)
+        return require_profile(self.request.user, "mentor")
 
 
 class CompanyProfileUpdateView(generics.RetrieveUpdateAPIView):
     serializer_class = CompanyProfileSerializer
 
     def get_object(self):
-        return CompanyProfile.objects.get(user=self.request.user)
+        return require_profile(self.request.user, "company")
 
 
 class StudentProfileUpdateView(generics.RetrieveUpdateAPIView):
     serializer_class = StudentProfileSerializer
 
     def get_object(self):
-        return StudentProfile.objects.get(user=self.request.user)
+        return require_profile(self.request.user, "student")
 
 
 class UserListView(generics.ListAPIView):
     serializer_class = AdminUserSerializer
     permission_classes = [IsAdminRole]
-    queryset = User.objects.order_by("role", "username")
+
+    def get_queryset(self):
+        return admin_users(self.request.query_params.get("role"))
 
 
 class UserBlockView(APIView):
     permission_classes = [IsAdminRole]
 
     def post(self, request, pk):
-        try:
-            user = User.objects.get(pk=pk)
-        except User.DoesNotExist:
-            return Response({"detail": "Not found"}, status=status.HTTP_404_NOT_FOUND)
-        if user.id == request.user.id:
-            return Response({"detail": "Нельзя заблокировать себя"}, status=status.HTTP_400_BAD_REQUEST)
-        user.is_active = not user.is_active
-        user.save(update_fields=["is_active"])
-        return Response(AdminUserSerializer(user).data)
+        return Response(AdminUserSerializer(toggle_block(request.user, pk)).data)
 
 
 class AnalyticsAdminView(APIView):
     def get(self, request):
-        from django.db.models import Sum
-
-        from apps.contracts.models import Enrollment, TrainingContract
-        from apps.disputes.models import Dispute
-        from apps.payments.models import EscrowTransaction
-
-        if request.user.role not in (User.Role.ADMIN,) and not request.user.is_staff:
-            return Response({"detail": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-
-        released = (
-            EscrowTransaction.objects.filter(
-                tx_type=EscrowTransaction.TxType.RELEASE,
-                status=EscrowTransaction.Status.RELEASED,
-            ).aggregate(total=Sum("amount"))["total"]
-            or 0
-        )
-        fees = (
-            EscrowTransaction.objects.filter(
-                tx_type=EscrowTransaction.TxType.FEE,
-            ).aggregate(total=Sum("amount"))["total"]
-            or 0
-        )
-        return Response(
-            {
-                "users": User.objects.count(),
-                "active_contracts": TrainingContract.objects.filter(
-                    status=TrainingContract.Status.ACTIVE
-                ).count(),
-                "completed_contracts": TrainingContract.objects.filter(
-                    status=TrainingContract.Status.COMPLETED
-                ).count(),
-                "active_enrollments": Enrollment.objects.filter(
-                    status=Enrollment.Status.ACTIVE
-                ).count(),
-                "gmv_released": str(released),
-                "platform_commission": str(fees),
-                "disputes_open": Dispute.objects.filter(status=Dispute.Status.OPEN).count(),
-            }
-        )
+        return Response(admin_dashboard(request.user))
 
 
 class AnalyticsCompanyView(APIView):
     def get(self, request):
-        from apps.contracts.models import Enrollment, TrainingContract
-
-        if request.user.role != User.Role.COMPANY and not request.user.is_staff:
-            return Response({"detail": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-        contracts = TrainingContract.objects.filter(company=request.user)
-        return Response(
-            {
-                "contracts_total": contracts.count(),
-                "contracts_active": contracts.filter(status=TrainingContract.Status.ACTIVE).count(),
-                "contracts_completed": contracts.filter(
-                    status=TrainingContract.Status.COMPLETED
-                ).count(),
-                "students_trained": Enrollment.objects.filter(
-                    contract__company=request.user
-                ).count(),
-            }
-        )
+        return Response(company_conversion(request.user, request.query_params))
 
 
 class AnalyticsMentorView(APIView):
     def get(self, request):
-        from django.db.models import Sum
+        return Response(mentor_earnings(request.user))
 
-        from apps.contracts.models import Enrollment, TrainingContract
-        from apps.payments.models import EscrowTransaction
 
-        if request.user.role != User.Role.MENTOR and not request.user.is_staff:
-            return Response({"detail": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
-        payout = (
-            EscrowTransaction.objects.filter(
-                contract__mentor=request.user,
-                tx_type=EscrowTransaction.TxType.RELEASE,
-                status=EscrowTransaction.Status.RELEASED,
-            ).aggregate(total=Sum("mentor_payout"))["total"]
-            or 0
-        )
-        return Response(
-            {
-                "contracts": TrainingContract.objects.filter(mentor=request.user).count(),
-                "active_enrollments": Enrollment.objects.filter(
-                    mentor=request.user, status=Enrollment.Status.ACTIVE
-                ).count(),
-                "earnings": str(payout),
-                "rating": float(getattr(getattr(request.user, "mentor_profile", None), "rating", 0)),
-            }
-        )
+class AnalyticsGmvView(APIView):
+    def get(self, request):
+        payload = gmv_by_month(request.user, request.query_params)
+        return Response(payload)
+
+
+class AnalyticsLedgerView(APIView):
+    def get(self, request):
+        rows = list(ledger_queryset(request.user, request.query_params))
+        if request.query_params.get("format") == "csv":
+            return Response(ledger_csv(rows), content_type="text/csv; charset=utf-8")
+        from apps.payments.serializers import EscrowTransactionSerializer
+
+        return Response(EscrowTransactionSerializer(rows, many=True).data)
