@@ -4,28 +4,68 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bd2c37b5-a71e-46dc-8d95-f88fb7781840" name="Changes" comment="front+udob">
+    <list default="true" id="bd2c37b5-a71e-46dc-8d95-f88fb7781840" name="Changes" comment="practic">
+      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" afterPath="$PROJECT_DIR$/.env.example" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/accounts/management/commands/seed_demo.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/accounts/management/commands/seed_demo.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/accounts/management/commands/seed_volume.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/accounts/management/commands/seed_volume.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/accounts/management/commands/smoke_stage6.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/accounts/management/commands/smoke_stage6.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/accounts/models.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/accounts/models.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/accounts/serializers.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/accounts/serializers.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/accounts/services.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/accounts/services.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/accounts/urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/accounts/urls.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/accounts/views.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/accounts/views.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/contracts/models.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/contracts/models.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/apps/contracts/serializers.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/contracts/serializers.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/apps/contracts/services.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/contracts/services.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/contracts/urls.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/contracts/urls.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/contracts/views.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/contracts/views.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/documents/management/commands/seed_faq_docs.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/documents/management/commands/seed_faq_docs.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/documents/models.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/documents/models.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/documents/serializers.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/documents/serializers.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/apps/documents/services.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/apps/documents/services.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/config/settings.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/config/settings.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/docs/stage1/srs.md" beforeDir="false" afterPath="$PROJECT_DIR$/docs/stage1/srs.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/index.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/package.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/App.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/App.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/api.js" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/api.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/AppShell.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/AppShell.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/NextStep.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/NextStep.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/components/SiteFooter.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/components/SiteFooter.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/hooks/useInbox.js" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/hooks/useInbox.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/labels.js" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/labels.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/navConfig.js" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/navConfig.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/LoginPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/LoginPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/admin/AdminDashboard.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/admin/AdminDashboard.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/admin/AdminDisputes.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/admin/AdminDisputes.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/pages/admin/AdminGmv.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/admin/AdminGmv.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/pages/admin/AdminLedger.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/admin/AdminLedger.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/pages/admin/AdminSkills.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/admin/AdminSkills.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/pages/admin/AdminUsers.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/admin/AdminUsers.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/pages/company/CompanyAnalytics.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/company/CompanyAnalytics.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/company/CompanyCandidates.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/company/CompanyCandidates.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/company/CompanyContracts.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/company/CompanyContracts.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/company/CompanyDashboard.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/company/CompanyDashboard.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/company/CompanyMatch.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/company/CompanyMatch.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/company/CompanyProfile.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/company/CompanyProfile.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/company/CompanyRequests.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/company/CompanyRequests.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorContracts.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorContracts.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorDashboard.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorDashboard.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorProfile.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorProfile.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorRequests.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorRequests.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorStudents.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorStudents.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorTeaching.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/mentor/MentorTeaching.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/public/LandingPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/public/LandingPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/public/LegalPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/public/LegalPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/public/PasswordResetPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/public/PasswordResetPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/public/RegisterPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/public/RegisterPage.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/shared/ContractDetail.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/shared/ContractDetail.jsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/pages/shared/FaqPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/shared/FaqPage.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/shared/DocumentsPage.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/shared/DocumentsPage.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/student/StudentApplications.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/student/StudentApplications.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/student/StudentCareer.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/student/StudentCareer.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/student/StudentDashboard.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/student/StudentDashboard.jsx" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/src/pages/student/StudentLearning.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/student/StudentLearning.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/student/StudentOpportunities.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/student/StudentOpportunities.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/pages/student/StudentProfile.jsx" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/pages/student/StudentProfile.jsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/styles.css" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/styles.css" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -133,12 +173,21 @@
       <option name="project" value="LOCAL" />
       <updated>1797252404273</updated>
     </task>
-    <option name="localTasksCounter" value="3" />
+    <task id="LOCAL-00003" summary="practic">
+      <option name="closed" value="true" />
+      <created>1797405203348</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1797405203348</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="bd" />
     <MESSAGE value="front+udob" />
-    <option name="LAST_COMMIT_MESSAGE" value="front+udob" />
+    <MESSAGE value="practic" />
+    <option name="LAST_COMMIT_MESSAGE" value="practic" />
   </component>
 </project>

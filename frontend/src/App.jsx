@@ -15,7 +15,9 @@ import CompanyMatch from "./pages/company/CompanyMatch";
 import CompanyContracts from "./pages/company/CompanyContracts";
 import CompanyAnalytics from "./pages/company/CompanyAnalytics";
 import CompanyCandidates from "./pages/company/CompanyCandidates";
+import CompanyCandidate from "./pages/company/CompanyCandidate";
 import CompanyProfile from "./pages/company/CompanyProfile";
+import CompanyLeads from "./pages/company/CompanyLeads";
 
 import MentorDashboard from "./pages/mentor/MentorDashboard";
 import MentorRequests from "./pages/mentor/MentorRequests";
@@ -27,16 +29,19 @@ import MentorProfile from "./pages/mentor/MentorProfile";
 
 import StudentDashboard from "./pages/student/StudentDashboard";
 import StudentOpportunities from "./pages/student/StudentOpportunities";
+import StudentApply from "./pages/student/StudentApply";
 import StudentApplications from "./pages/student/StudentApplications";
 import StudentLearning from "./pages/student/StudentLearning";
 import StudentCareer from "./pages/student/StudentCareer";
 import StudentProfile from "./pages/student/StudentProfile";
+import StudentCompanies from "./pages/student/StudentCompanies";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminSkills from "./pages/admin/AdminSkills";
 import AdminLedger from "./pages/admin/AdminLedger";
 import AdminDisputes from "./pages/admin/AdminDisputes";
+import AdminCancellations from "./pages/admin/AdminCancellations";
 import AdminGmv from "./pages/admin/AdminGmv";
 import AdminProfile from "./pages/admin/AdminProfile";
 
@@ -85,10 +90,13 @@ export default function App() {
         <Route path="contracts" element={<CompanyContracts />} />
         <Route path="contracts/:id" element={<ContractDetail role="company" />} />
         <Route path="candidates" element={<CompanyCandidates />} />
+        <Route path="candidates/:id" element={<CompanyCandidate />} />
         <Route path="analytics" element={<CompanyAnalytics />} />
         <Route path="documents" element={<DocumentsPage roleLabel="Компания" />} />
+        <Route path="documents/:id" element={<DocumentsPage roleLabel="Компания" />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="faq" element={<FaqPage audience="company" title="FAQ для компании" />} />
+        <Route path="leads" element={<CompanyLeads />} />
         <Route path="profile" element={<CompanyProfile />} />
       </Route>
 
@@ -113,6 +121,7 @@ export default function App() {
         <Route path="analytics" element={<MentorEarnings />} />
         <Route path="earnings" element={<Navigate to="/mentor/analytics" replace />} />
         <Route path="documents" element={<DocumentsPage roleLabel="Ментор" />} />
+        <Route path="documents/:id" element={<DocumentsPage roleLabel="Ментор" />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="faq" element={<FaqPage audience="mentor" title="FAQ для ментора" />} />
         <Route path="profile" element={<MentorProfile />} />
@@ -129,13 +138,17 @@ export default function App() {
         <Route index element={<StudentDashboard />} />
         <Route path="skills" element={<SkillsPage role="student" />} />
         <Route path="contracts" element={<StudentOpportunities />} />
+        <Route path="contracts/:id" element={<StudentApply />} />
         <Route path="opportunities" element={<Navigate to="/student/contracts" replace />} />
+        <Route path="companies" element={<StudentCompanies />} />
+        <Route path="companies/:id" element={<StudentCompanies />} />
         <Route path="applications" element={<StudentApplications />} />
         <Route path="enrollments" element={<StudentLearning />} />
         <Route path="enrollments/:id" element={<StudentLearning />} />
         <Route path="learning" element={<Navigate to="/student/enrollments" replace />} />
         <Route path="career" element={<StudentCareer />} />
         <Route path="documents" element={<DocumentsPage roleLabel="Студент" />} />
+        <Route path="documents/:id" element={<DocumentsPage roleLabel="Студент" />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="faq" element={<FaqPage audience="student" title="FAQ для студента" />} />
         <Route path="profile" element={<StudentProfile />} />
@@ -154,9 +167,12 @@ export default function App() {
         <Route path="skills" element={<AdminSkills />} />
         <Route path="disputes" element={<AdminDisputes />} />
         <Route path="disputes/:id" element={<AdminDisputes />} />
+        <Route path="cancellations" element={<AdminCancellations />} />
+        <Route path="cancellations/:id" element={<AdminCancellations />} />
         <Route path="ledger" element={<AdminLedger />} />
         <Route path="analytics/gmv" element={<AdminGmv />} />
         <Route path="documents" element={<DocumentsPage roleLabel="Админ" />} />
+        <Route path="documents/:id" element={<DocumentsPage roleLabel="Админ" />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="faq" element={<FaqPage audience="admin" title="FAQ платформы" canEdit />} />
         <Route path="profile" element={<AdminProfile />} />

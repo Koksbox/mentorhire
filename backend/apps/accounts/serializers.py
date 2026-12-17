@@ -1,9 +1,18 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from .models import CompanyProfile, MentorProfile, StudentProfile
+from .models import CompanyProfile, MentorProfile, Review, StudentProfile
 
 User = get_user_model()
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    author_name = serializers.CharField(source="author.display_name", read_only=True)
+
+    class Meta:
+        model = Review
+        fields = ("id", "author", "author_name", "target", "rating", "text", "created_at")
+        read_only_fields = fields
 
 
 class UserSerializer(serializers.ModelSerializer):

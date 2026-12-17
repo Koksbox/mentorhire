@@ -14,6 +14,7 @@ export default function MentorStudents() {
   const activeId = contractId || String(contracts.data?.[0]?.id || "");
   const [pool, setPool] = useState([]);
   const [apps, setApps] = useState([]);
+  const [tab, setTab] = useState("apps");
   const [loadingSide, setLoadingSide] = useState(false);
 
   const activeContract = useMemo(
@@ -63,7 +64,7 @@ export default function MentorStudents() {
       <PageHeader
         eyebrow="Ментор ↔ студент"
         title="Пул и заявки"
-        subtitle="Вы сами выбираете, кого учить. Платформа только показывает score. Если мест не осталось, сервер отклонит зачисление."
+        subtitle="Сначала заявки. Пул — отдельная вкладка."
         actions={routeId ? <Link className="btn ghost" to={`/mentor/contracts/${routeId}`}>К контракту</Link> : null}
       />
       <Banner>{msg}</Banner>
@@ -74,7 +75,7 @@ export default function MentorStudents() {
           <EmptyState title="Нет контрактов" />
         ) : (
           <div className="chips">
-            {(contracts.data || []).map((c) => (
+            {(contracts.data || []).filter((c) => c.status === "active" || String(c.id) === String(activeId)).map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -96,56 +97,54 @@ export default function MentorStudents() {
         )}
       </Panel>
 
+      <div className="chips" role="tablist">
+        <button type="button" className={`chip ${tab === "apps" ? "on" : ""}`} onClick={() => setTab("apps")}>Заявки</button>
+        <button type="button" className={`chip ${tab === "pool" ? "on" : ""}`} onClick={() => setTab("pool")}>Пул</button>
+      </div>
+
       {loadingSide ? (
         <LoadingBlock />
+      ) : tab === "apps" ? (
+        <Panel title="Заявки" accent>
+          {apps.length === 0 ? (
+            <EmptyState title="Заявок нет" />
+          ) : (
+            <ul className="list">
+              {apps.map((a) => (
+                <li key={a.id}>
+                  <div>
+                    <strong>{a.student_name}</strong>
+                    <p className="clamp">{a.cover_letter || "Без текста"}</p>
+                  </div>
+                  <div className="actions">
+                    <StatusPill>{a.status}</StatusPill>
+                    {a.status === "applied" && (
+                      <button className="btn primary" onClick={() => selectStudent(a.student)}>Взять</button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
       ) : (
-        <div className="grid-2">
-          <Panel title="Заявки студентов" accent>
-            {apps.length === 0 ? (
-              <EmptyState title="Заявок нет" text="Студенты могут подать заявку сами" />
-            ) : (
-              <ul className="list">
-                {apps.map((a) => (
-                  <li key={a.id}>
-                    <div>
-                      <strong>{a.student_name}</strong>
-                      <p>{a.cover_letter || "Без сопроводительного"}</p>
-                    </div>
-                    <div className="actions">
-                      <StatusPill>{a.status}</StatusPill>
-                      {a.status === "applied" && (
-                        <button className="btn primary" onClick={() => selectStudent(a.student)}>Взять</button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-
-          <Panel title="Рекомендованный пул">
-            {pool.length === 0 ? (
-              <EmptyState title="Пул пуст" />
-            ) : (
-              <ul className="list">
-                {pool.map((s) => (
-                  <li key={s.student_id}>
-                    <div>
-                      <strong>{s.student_name} · {s.score_pct}%</strong>
-                      <p>{s.explanation}</p>
-                      <p className="hint">
-                        {s.target_role || s.goal || "цель не указана"} · L{s.current_level}→L{s.desired_level}
-                        {s.skills_want ? ` · хочет: ${s.skills_want}` : ""}
-                      </p>
-                    </div>
-                    <button className="btn primary" onClick={() => selectStudent(s.student_id)}>Выбрать</button>
-                  </li>
-                ))}
-
-              </ul>
-            )}
-          </Panel>
-        </div>
+        <Panel title="Пул" accent>
+          {pool.length === 0 ? (
+            <EmptyState title="Пул пуст" />
+          ) : (
+            <ul className="list">
+              {pool.map((s) => (
+                <li key={s.student_id}>
+                  <div>
+                    <strong>{s.student_name}</strong>
+                    <p>{s.score_pct}% · {s.explanation}</p>
+                  </div>
+                  <button className="btn primary" onClick={() => selectStudent(s.student_id)}>Выбрать</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
       )}
     </div>
   );

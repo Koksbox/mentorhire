@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../api";
 import { useAuth } from "../../auth";
 import { SelectField, TextInput } from "../../components/FormFields";
+import { ReviewList } from "../../components/Reviews";
 import { Banner, ErrorText, LoadingBlock, PageHeader, Panel } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
@@ -28,7 +29,7 @@ const EMPTY = {
 };
 
 export default function MentorProfile() {
-  const { refreshMe } = useAuth();
+  const { user, refreshMe } = useAuth();
   const profile = useApi("/profiles/mentor/");
   const meta = useApi("/meta/choices/");
   const { msg, flash } = useToast();
@@ -114,6 +115,7 @@ export default function MentorProfile() {
         <p className="hint">Навыки и уровни живут на отдельном экране — по ним компания видит совпадение.</p>
         <Link className="btn" to="/mentor/skills">Открыть стек</Link>
       </Panel>
+      {user ? <ReviewList userId={user.id} title="Отзывы о менторе" /> : null}
     </div>
   );
 }

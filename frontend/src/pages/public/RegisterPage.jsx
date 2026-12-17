@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, login } from "../../api";
 import { useAuth } from "../../auth";
+import BrandMark from "../../components/BrandMark";
 import SiteFooter from "../../components/SiteFooter";
 import { ROLE_HOME } from "../../navConfig";
 
@@ -68,6 +69,7 @@ export default function RegisterPage() {
     <div className="with-footer">
     <div className="login-layout">
       <section className="login-hero">
+        <BrandMark word={false} className="brand-hero" />
         <p className="eyebrow">Новый кабинет</p>
         <h1>Регистрация</h1>
         <p className="lede">

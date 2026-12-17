@@ -28,52 +28,92 @@ export default function AdminDisputes() {
   }
 
   if (disputes.loading && !disputes.data) return <LoadingBlock />;
-  const rows = (disputes.data || []).filter((item) => !id || String(item.id) === String(id));
+  const rows = disputes.data || [];
+  const dispute = id ? rows.find((item) => String(item.id) === String(id)) : null;
+  const statusLabel = {
+    open: "Открыт",
+    resolved_release: "Выплата ментору",
+    resolved_refund: "Возврат компании",
+  };
+
+  if (id) {
+    return (
+      <div className="stack-page">
+        <PageHeader
+          eyebrow="Арбитраж"
+          title={dispute ? `Спор #${dispute.id}` : "Спор"}
+          subtitle={dispute ? `Контракт #${dispute.contract}` : ""}
+          actions={<Link className="btn ghost" to="/admin/disputes">К списку</Link>}
+        />
+        <Banner>{msg}</Banner>
+        <ErrorText onRetry={disputes.reload}>{disputes.error}</ErrorText>
+        {!dispute ? (
+          <Panel><EmptyState title="Спор не найден" /></Panel>
+        ) : (
+          <Panel accent>
+            <StatusPill tone={dispute.status === "open" ? "hot" : "neutral"}>
+              {statusLabel[dispute.status] || dispute.status}
+            </StatusPill>
+            <p className="quote" style={{ marginTop: "0.85rem" }}>
+              <strong>Причина</strong>
+              {dispute.reason}
+            </p>
+            {dispute.resolution ? (
+              <p className="hint">Решение: {dispute.resolution}</p>
+            ) : null}
+            {dispute.status === "open" && (
+              <div className="actions" style={{ marginTop: "0.85rem" }}>
+                <button className="btn ok" disabled={!!busy} onClick={() => resolve(dispute.id, "release")}>
+                  Выплатить ментору
+                </button>
+                <button className="btn danger" disabled={!!busy} onClick={() => resolve(dispute.id, "refund")}>
+                  Вернуть компании
+                </button>
+              </div>
+            )}
+          </Panel>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="stack-page">
       <PageHeader
         eyebrow="Арбитраж"
-        title={id ? `Спор #${id}` : "Споры"}
-        subtitle="Release ментору или refund компании."
-        actions={id ? <Link className="btn ghost" to="/admin/disputes">Все споры</Link> : null}
+        title="Споры"
+        subtitle="Решение — на карточке спора, не в общем списке."
       />
       <Banner>{msg}</Banner>
       <ErrorText onRetry={disputes.reload}>{disputes.error}</ErrorText>
-      {!id && (
-        <FilterChips
-          value={status}
-          onChange={setStatus}
-          options={[
-            { value: "all", label: "Все" },
-            { value: "open", label: "Открытые" },
-            { value: "resolved_release", label: "Выплата" },
-            { value: "resolved_refund", label: "Возврат" },
-          ]}
-        />
-      )}
+      <FilterChips
+        value={status}
+        onChange={setStatus}
+        options={[
+          { value: "all", label: "Все" },
+          { value: "open", label: "Открытые" },
+          { value: "resolved_release", label: "Выплата" },
+          { value: "resolved_refund", label: "Возврат" },
+        ]}
+      />
       <Panel accent>
         {rows.length === 0 ? (
-          <EmptyState title={id ? "Спор не найден" : "Споров нет"} text={id ? "Проверьте номер спора." : "Хороший сценарий для защиты"} />
+          <EmptyState title="Споров нет" />
         ) : (
           <ul className="list">
             {rows.map((d) => (
               <li key={d.id}>
                 <div>
-                  <strong>
-                    <Link to={`/admin/disputes/${d.id}`}>#{d.id}</Link> · contract {d.contract}
-                  </strong>
-                  <p>{d.reason}</p>
-                  {d.resolution && <p className="hint">{d.resolution}</p>}
+                  <strong>#{d.id} · контракт {d.contract}</strong>
+                  <p className="clamp">{d.reason}</p>
                 </div>
                 <div className="actions">
-                  <StatusPill tone="hot">{d.status}</StatusPill>
-                  {d.status === "open" && (
-                    <>
-                      <button className="btn ok" disabled={!!busy} onClick={() => resolve(d.id, "release")}>Release</button>
-                      <button className="btn danger" disabled={!!busy} onClick={() => resolve(d.id, "refund")}>Refund</button>
-                    </>
-                  )}
+                  <StatusPill tone={d.status === "open" ? "hot" : "neutral"}>
+                    {statusLabel[d.status] || d.status}
+                  </StatusPill>
+                  <Link className={d.status === "open" ? "btn primary" : "btn"} to={`/admin/disputes/${d.id}`}>
+                    {d.status === "open" ? "Решить" : "Открыть"}
+                  </Link>
                 </div>
               </li>
             ))}

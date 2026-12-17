@@ -12,6 +12,7 @@ class PlatformDocument(models.Model):
         MILESTONE_ACT = "milestone_act", "Акт приёмки этапа"
         OFFER_LETTER = "offer_letter", "Оффер / приглашение на работу"
         COMPLETION_CERT = "completion_cert", "Сертификат завершения обучения"
+        WORK_REPORT = "work_report", "Отчёт студента"
         NDA = "nda", "NDA / конфиденциальность"
 
     class Status(models.TextChoices):
@@ -113,13 +114,14 @@ class DocumentSignature(models.Model):
         related_name="document_signatures",
     )
     party_role = models.CharField(max_length=20, choices=PartyRole.choices)
+    sign_order = models.PositiveSmallIntegerField(default=1)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
     comment = models.CharField(max_length=255, blank=True)
     signed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = ("document", "signer")
-        ordering = ["id"]
+        ordering = ["sign_order", "id"]
         constraints = [
             models.CheckConstraint(
                 check=models.Q(status__in=["pending", "signed", "rejected"]),

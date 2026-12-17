@@ -2,7 +2,7 @@ from django.db import transaction
 
 from apps.common.exceptions import ApiError
 
-from .models import CompanyProfile, MentorProfile, StudentProfile, User
+from .models import CompanyProfile, MentorProfile, Review, StudentProfile, User
 
 
 class AuthError(ApiError):
@@ -82,3 +82,38 @@ def toggle_block(actor, pk):
     user.is_active = not user.is_active
     user.save(update_fields=["is_active"])
     return user
+
+
+def reviews_for(target_id):
+    return Review.objects.filter(target_id=target_id).select_related("author").order_by("-id")[:50]
+
+
+@transaction.atomic
+def leave_review(author, target_id, rating, text):
+    text = (text or "").strip()
+    try:
+        rating = int(rating)
+    except (TypeError, ValueError):
+        rating = 0
+    if rating < 1 or rating > 5:
+        raise AuthError("Оценка от 1 до 5")
+    if len(text) < 10:
+        raise AuthError("Напишите отзыв подробнее")
+    if author.id == int(target_id):
+        raise AuthError("Себе отзыв не оставляют")
+    target = User.objects.filter(pk=target_id, is_active=True).first()
+    if target is None:
+        raise AuthError("Пользователь не найден", status=404)
+    review, _created = Review.objects.update_or_create(
+        author=author,
+        target=target,
+        defaults={"rating": rating, "text": text},
+    )
+    if target.role == User.Role.MENTOR and hasattr(target, "mentor_profile"):
+        from django.db.models import Avg
+
+        average = Review.objects.filter(target=target).aggregate(value=Avg("rating"))["value"]
+        profile = target.mentor_profile
+        profile.rating = average or profile.rating
+        profile.save(update_fields=["rating"])
+    return review

@@ -12,6 +12,7 @@ from .views import (
     MetaChoicesView,
     RegisterView,
     StudentProfileUpdateView,
+    ReviewListCreateView,
     UserBlockView,
     UserListView,
 )
@@ -25,6 +26,7 @@ urlpatterns = [
     path("profiles/student/", StudentProfileUpdateView.as_view()),
     path("users/", UserListView.as_view()),
     path("users/<int:pk>/block/", UserBlockView.as_view()),
+    path("users/<int:pk>/reviews/", ReviewListCreateView.as_view()),
     path("analytics/admin/", AnalyticsAdminView.as_view()),
     path("analytics/company/", AnalyticsCompanyView.as_view()),
     path("analytics/mentor/", AnalyticsMentorView.as_view()),

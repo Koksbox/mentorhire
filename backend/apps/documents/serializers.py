@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .models import DocumentSignature, FAQItem, PlatformDocument
+from .services import _can_sign_now, _sign_wait_reason
 
 
 class DocumentSignatureSerializer(serializers.ModelSerializer):
@@ -13,6 +14,7 @@ class DocumentSignatureSerializer(serializers.ModelSerializer):
             "signer",
             "signer_name",
             "party_role",
+            "sign_order",
             "status",
             "comment",
             "signed_at",
@@ -52,7 +54,10 @@ class PlatformDocumentSerializer(serializers.ModelSerializer):
         sig = next((s for s in obj.signatures.all() if s.signer_id == request.user.id), None)
         if not sig:
             return None
-        return DocumentSignatureSerializer(sig).data
+        data = DocumentSignatureSerializer(sig).data
+        data["can_sign"] = _can_sign_now(obj, sig)
+        data["wait_reason"] = _sign_wait_reason(obj, sig)
+        return data
 
 
 class FAQItemSerializer(serializers.ModelSerializer):

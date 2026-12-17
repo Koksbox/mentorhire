@@ -17,10 +17,11 @@ from .serializers import (
     CompanyProfileSerializer,
     MentorProfileSerializer,
     RegisterSerializer,
+    ReviewSerializer,
     StudentProfileSerializer,
     UserSerializer,
 )
-from .services import admin_users, require_profile, role_profile, toggle_block
+from .services import admin_users, leave_review, require_profile, reviews_for, role_profile, toggle_block
 
 
 class MetaChoicesView(APIView):
@@ -137,6 +138,20 @@ class AnalyticsGmvView(APIView):
     def get(self, request):
         payload = gmv_by_month(request.user, request.query_params)
         return Response(payload)
+
+
+class ReviewListCreateView(APIView):
+    def get(self, request, pk):
+        return Response(ReviewSerializer(reviews_for(pk), many=True).data)
+
+    def post(self, request, pk):
+        review = leave_review(
+            request.user,
+            pk,
+            request.data.get("rating"),
+            request.data.get("text"),
+        )
+        return Response(ReviewSerializer(review).data, status=201)
 
 
 class AnalyticsLedgerView(APIView):

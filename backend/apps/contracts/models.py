@@ -1,3 +1,6 @@
+import uuid
+from pathlib import Path
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -298,6 +301,140 @@ class Task(models.Model):
 
     def __str__(self):
         return self.title
+
+
+def task_file_path(instance, filename):
+    ext = Path(filename).suffix.lower()
+    allowed = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".txt", ".md", ".zip", ".doc", ".docx", ".py", ".csv"}
+    if ext not in allowed:
+        ext = ""
+    return f"task_files/{instance.task_id}/{uuid.uuid4().hex}{ext}"
+
+
+class TaskFile(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="files")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="task_files",
+    )
+    file = models.FileField(upload_to=task_file_path)
+    original_name = models.CharField(max_length=180)
+    size = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.original_name
+
+
+class CurriculumItem(models.Model):
+    request = models.ForeignKey(
+        TrainingRequest,
+        on_delete=models.CASCADE,
+        related_name="curriculum",
+    )
+    title = models.CharField(max_length=200)
+    control_title = models.CharField(max_length=200)
+    control_text = models.TextField()
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="curriculum_items",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.title
+
+
+class CompanyLead(models.Model):
+    class Kind(models.TextChoices):
+        DIRECT = "direct", "Direct"
+        MENTOR_REQUEST = "mentor_request", "Ask for a mentor"
+
+    company = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="incoming_leads",
+    )
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="company_leads",
+    )
+    training_request = models.ForeignKey(
+        TrainingRequest,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="leads",
+    )
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    cover_letter = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(kind__in=["direct", "mentor_request"]),
+                name="company_lead_kind_known",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Lead {self.kind} #{self.pk}"
+
+
+class CancelRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    contract = models.ForeignKey(
+        TrainingContract,
+        on_delete=models.CASCADE,
+        related_name="cancel_requests",
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="cancel_requests",
+    )
+    reason = models.TextField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    decision_note = models.TextField(blank=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="decided_cancel_requests",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [
+            models.Index(fields=["status"], name="cancel_request_status_idx"),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(status__in=["pending", "approved", "rejected"]),
+                name="cancel_request_status_known",
+            ),
+        ]
+
+    def __str__(self):
+        return f"CancelRequest #{self.pk} ({self.status})"
 
 
 class TaskFeedback(models.Model):

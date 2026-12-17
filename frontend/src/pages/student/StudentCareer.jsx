@@ -1,4 +1,5 @@
-import ProgressTrack from "../../components/ProgressTrack";
+import { Link } from "react-router-dom";
+import { HIRE_STATUS, labelOf, toneOfStatus } from "../../labels";
 import { EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi } from "../../hooks/useApi";
 
@@ -6,41 +7,38 @@ export default function StudentCareer() {
   const enrollments = useApi("/enrollments/");
 
   if (enrollments.loading) return <LoadingBlock />;
+  const list = enrollments.data || [];
 
   return (
     <div className="stack-page">
       <PageHeader
         eyebrow="Карьера"
-        title="Путь к офферу"
-        subtitle="Компания видит ваш прогресс и принимает решение о найме."
+        title="Статус найма"
+        subtitle="Здесь только решение компании. Задачи — в обучении."
       />
-      <ErrorText>{enrollments.error}</ErrorText>
-
-      {(enrollments.data || []).length === 0 ? (
-        <Panel><EmptyState title="Пока нет трека найма" /></Panel>
-      ) : (
-        (enrollments.data || []).map((en) => (
-          <Panel
-            key={en.id}
-            title={en.company_name || "Компания"}
-            subtitle={en.request_title}
-            accent
-            actions={<StatusPill tone="hot">{en.hire_status}</StatusPill>}
-          >
-            <ProgressTrack hireStatus={en.hire_status} taskProgress={en.task_progress} />
-            {en.company_note && <p className="banner">{en.company_note}</p>}
-            {en.progress_note && <p className="hint">От ментора: {en.progress_note}</p>}
-            <h3 style={{ marginTop: "1rem" }}>Этапы контракта (компания ↔ ментор)</h3>
-            <ul className="milestones">
-              {(en.milestones || []).map((m) => (
-                <li key={m.id}>
-                  <span>{m.order}. {m.title} · <em>{m.status}</em></span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        ))
-      )}
+      <ErrorText onRetry={enrollments.reload}>{enrollments.error}</ErrorText>
+      <Panel accent>
+        {list.length === 0 ? (
+          <EmptyState title="Пока нет трека найма" />
+        ) : (
+          <ul className="list">
+            {list.map((en) => (
+              <li key={en.id}>
+                <div>
+                  <strong>{en.company_name || "Компания"}</strong>
+                  <p>{en.request_title}</p>
+                </div>
+                <div className="actions">
+                  <StatusPill tone={toneOfStatus("hire", en.hire_status)}>
+                    {labelOf(HIRE_STATUS, en.hire_status)}
+                  </StatusPill>
+                  <Link className="btn" to={`/student/enrollments/${en.id}`}>Задачи</Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

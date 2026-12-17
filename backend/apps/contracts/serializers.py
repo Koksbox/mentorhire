@@ -6,9 +6,47 @@ from .models import (
     StudentApplication,
     Task,
     TaskFeedback,
+    CancelRequest,
+    CompanyLead,
+    CurriculumItem,
+    TaskFile,
     TrainingContract,
     TrainingRequest,
 )
+
+
+class CurriculumItemSerializer(serializers.ModelSerializer):
+    created_by_name = serializers.CharField(source="created_by.display_name", read_only=True)
+
+    class Meta:
+        model = CurriculumItem
+        fields = ("id", "title", "control_title", "control_text", "created_by_name", "created_at")
+        read_only_fields = fields
+
+
+class CompanyLeadSerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(source="student.display_name", read_only=True)
+    request_title = serializers.SerializerMethodField()
+
+    def get_request_title(self, obj):
+        if obj.training_request_id:
+            return obj.training_request.title
+        return ""
+
+    class Meta:
+        model = CompanyLead
+        fields = (
+            "id",
+            "company",
+            "student",
+            "student_name",
+            "training_request",
+            "request_title",
+            "kind",
+            "cover_letter",
+            "created_at",
+        )
+        read_only_fields = fields
 
 
 class TrainingRequestSerializer(serializers.ModelSerializer):
@@ -88,6 +126,7 @@ class TrainingContractSerializer(serializers.ModelSerializer):
     request_title = serializers.CharField(source="request.title", read_only=True)
     escrow_status = serializers.SerializerMethodField()
     escrow_held = serializers.SerializerMethodField()
+    cancel_request = serializers.SerializerMethodField()
 
     class Meta:
         model = TrainingContract
@@ -108,6 +147,7 @@ class TrainingContractSerializer(serializers.ModelSerializer):
             "milestones",
             "escrow_status",
             "escrow_held",
+            "cancel_request",
         )
         read_only_fields = fields
 
@@ -120,6 +160,45 @@ class TrainingContractSerializer(serializers.ModelSerializer):
         if hasattr(obj, "escrow"):
             return str(obj.escrow.held_amount)
         return "0"
+
+    def get_cancel_request(self, obj):
+        pending = next(
+            (item for item in obj.cancel_requests.all() if item.status == "pending"),
+            None,
+        )
+        if pending is None:
+            return None
+        return {
+            "id": pending.id,
+            "reason": pending.reason,
+            "status": pending.status,
+            "requested_by_name": pending.requested_by.display_name,
+        }
+
+
+class CancelRequestSerializer(serializers.ModelSerializer):
+    contract_title = serializers.CharField(source="contract.request.title", read_only=True)
+    company_name = serializers.CharField(source="contract.company.display_name", read_only=True)
+    mentor_name = serializers.CharField(source="contract.mentor.display_name", read_only=True)
+    requested_by_name = serializers.CharField(source="requested_by.display_name", read_only=True)
+
+    class Meta:
+        model = CancelRequest
+        fields = (
+            "id",
+            "contract",
+            "contract_title",
+            "company_name",
+            "mentor_name",
+            "requested_by",
+            "requested_by_name",
+            "reason",
+            "status",
+            "decision_note",
+            "created_at",
+            "decided_at",
+        )
+        read_only_fields = fields
 
 
 class StudentApplicationSerializer(serializers.ModelSerializer):
@@ -146,6 +225,12 @@ class StudentApplicationSerializer(serializers.ModelSerializer):
         read_only_fields = ("student", "status", "applied_at", "selected_by_mentor")
 
 
+class TaskFileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaskFile
+        fields = ("id", "original_name", "size", "created_at")
+
+
 class TaskFeedbackSerializer(serializers.ModelSerializer):
     class Meta:
         model = TaskFeedback
@@ -154,6 +239,7 @@ class TaskFeedbackSerializer(serializers.ModelSerializer):
 
 class TaskSerializer(serializers.ModelSerializer):
     feedback = TaskFeedbackSerializer(read_only=True)
+    files = TaskFileSerializer(many=True, read_only=True)
 
     class Meta:
         model = Task
@@ -166,6 +252,7 @@ class TaskSerializer(serializers.ModelSerializer):
             "status",
             "created_at",
             "feedback",
+            "files",
         )
         read_only_fields = ("created_at",)
 
@@ -174,6 +261,8 @@ class EnrollmentSerializer(serializers.ModelSerializer):
     student_name = serializers.CharField(source="student.display_name", read_only=True)
     mentor_name = serializers.CharField(source="mentor.display_name", read_only=True)
     company_name = serializers.CharField(source="contract.company.display_name", read_only=True)
+    company = serializers.IntegerField(source="contract.company_id", read_only=True)
+    training_request = serializers.IntegerField(source="contract.request_id", read_only=True)
     request_title = serializers.CharField(source="contract.request.title", read_only=True)
     tasks = TaskSerializer(many=True, read_only=True)
     task_progress = serializers.SerializerMethodField()
@@ -188,7 +277,9 @@ class EnrollmentSerializer(serializers.ModelSerializer):
             "student_name",
             "mentor",
             "mentor_name",
+            "company",
             "company_name",
+            "training_request",
             "request_title",
             "started_at",
             "status",

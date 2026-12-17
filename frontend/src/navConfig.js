@@ -8,6 +8,7 @@ export const ROLE_NAV = {
       { to: "/company/candidates", label: "Кандидаты" },
     ],
     more: [
+      { to: "/company/leads", label: "Обращения" },
       { to: "/company/documents", label: "Документы" },
       { to: "/company/analytics", label: "Аналитика" },
       { to: "/company/faq", label: "FAQ" },
@@ -34,10 +35,11 @@ export const ROLE_NAV = {
     primary: [
       { to: "/student", end: true, label: "Обзор" },
       { to: "/student/contracts", label: "Контракты" },
-      { to: "/student/applications", label: "Заявки" },
+      { to: "/student/companies", label: "Компании" },
       { to: "/student/enrollments", label: "Обучение" },
     ],
     more: [
+      { to: "/student/applications", label: "Заявки" },
       { to: "/student/skills", label: "Навыки" },
       { to: "/student/career", label: "Карьера" },
       { to: "/student/documents", label: "Документы" },
@@ -50,6 +52,7 @@ export const ROLE_NAV = {
       { to: "/admin", end: true, label: "Обзор" },
       { to: "/admin/users", label: "Пользователи" },
       { to: "/admin/disputes", label: "Споры" },
+      { to: "/admin/cancellations", label: "Отмены" },
       { to: "/admin/ledger", label: "Журнал" },
     ],
     more: [

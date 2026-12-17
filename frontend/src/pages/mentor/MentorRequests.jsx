@@ -28,10 +28,7 @@ export default function MentorRequests() {
                 <div>
                   <strong>{item.title}</strong>
                   <p>
-                    {item.role_to_train || "роль не указана"} · бюджет {item.budget} · людей {item.headcount}
-                  </p>
-                  <p className="hint">
-                    {(item.required_skills || []).map((skill) => `${skill.name} L${skill.level}`).join(", ") || item.skills_focus || "стек не указан"}
+                    {item.role_to_train || "роль не указана"} · бюджет {item.budget}
                   </p>
                 </div>
                 <StatusPill tone={taken.has(item.id) ? "ok" : "hot"}>

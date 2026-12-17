@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api";
+import CurriculumPanel from "../../components/CurriculumPanel";
 import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
@@ -11,6 +12,20 @@ export default function CompanyMatch() {
   const matches = useApi(`/training-requests/${id}/match/`);
   const { msg, flash } = useToast();
   const [busy, setBusy] = useState(null);
+
+  async function closeRequest() {
+    if (!window.confirm("Закрыть запрос? Новые менторы на него не подберутся.")) return;
+    try {
+      await api(`/training-requests/${id}/`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "closed" }),
+      });
+      flash("Запрос закрыт");
+      await request.reload();
+    } catch (err) {
+      flash(String(err.message));
+    }
+  }
 
   async function pickMentor(mentorId) {
     const budget = request.data?.budget;
@@ -43,6 +58,9 @@ export default function CompanyMatch() {
             {request.data?.status === "open" && (
               <Link className="btn" to={`/company/requests/${id}/edit`}>Изменить</Link>
             )}
+            {request.data && request.data.status !== "closed" && request.data.status !== "cancelled" && (
+              <button type="button" className="btn" onClick={closeRequest}>Закрыть</button>
+            )}
             <Link className="btn ghost" to="/company/requests">К запросам</Link>
           </div>
         }
@@ -70,6 +88,8 @@ export default function CompanyMatch() {
         </p>
       </Panel>
 
+      <CurriculumPanel requestId={id} canEdit />
+
       <Panel title="Рекомендованные менторы" accent>
         {(matches.data || []).length === 0 ? (
           <EmptyState title="Нет подходящих менторов" text="Расширьте стек или ёмкость" />
@@ -81,12 +101,7 @@ export default function CompanyMatch() {
                 <div>
                   <strong>{m.mentor_name} — {m.score_pct}%</strong>
                   <p>{m.explanation}</p>
-                  <p className="hint">
-                    сфера {m.details?.mentor_domain || "—"} · доводит до L{m.details?.outcome_level ?? "—"} ·
-                    рейтинг {m.rating} · мест: {m.remaining_capacity}
-                  </p>
-                  {m.details?.who_i_seek && <p className="hint">Ищет: {m.details.who_i_seek}</p>}
-                  {m.details?.specializations && <p className="hint">{m.details.specializations}</p>}
+                  <p className="hint">мест: {m.remaining_capacity} · рейтинг {m.rating}</p>
                 </div>
                 <button
                   className="btn primary"

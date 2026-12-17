@@ -45,7 +45,7 @@ export default function StudentApplications() {
                   <p>
                     {item.company_name} · ментор {item.mentor_name}
                   </p>
-                  {item.cover_letter ? <p className="hint">{item.cover_letter}</p> : null}
+                  {item.cover_letter ? <p className="clamp">{item.cover_letter}</p> : null}
                 </div>
                 <StatusPill tone={item.status === "selected" ? "ok" : item.status === "rejected" ? "danger" : "hot"}>
                   {labelOf(APP_STATUS, item.status)}

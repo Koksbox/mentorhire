@@ -1,4 +1,6 @@
+from django.http import FileResponse
 from rest_framework import generics, status
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -6,9 +8,13 @@ from apps.accounts.permissions import IsCompany, IsMentor, IsStudent
 from apps.payments.services import approve_and_release_milestone, submit_milestone
 
 from .serializers import (
+    CancelRequestSerializer,
+    CompanyLeadSerializer,
+    CurriculumItemSerializer,
     EnrollmentSerializer,
     MilestoneSerializer,
     StudentApplicationSerializer,
+    TaskFileSerializer,
     TaskSerializer,
     TrainingContractSerializer,
     TrainingRequestSerializer,
@@ -16,7 +22,16 @@ from .serializers import (
 from .services import (
     applications_for_contract,
     apply_student,
-    cancel_contract,
+    add_curriculum,
+    cancel_requests_for,
+    company_catalog,
+    company_public,
+    create_company_lead,
+    curriculum_for,
+    decide_cancel_request,
+    leads_for_company,
+    request_contract_cancel,
+    settle_cancel,
     company_request,
     contracts_for,
     create_task,
@@ -26,6 +41,7 @@ from .services import (
     find_student,
     get_contract,
     get_enrollment,
+    get_task_file,
     get_milestone,
     get_request_for_actor,
     hire_action,
@@ -34,6 +50,7 @@ from .services import (
     my_applications,
     requests_for,
     select_mentor,
+    save_task_file,
     select_student,
     update_task,
 )
@@ -90,8 +107,77 @@ class ContractDetailView(generics.RetrieveAPIView):
 
 class ContractCancelView(APIView):
     def post(self, request, pk):
-        contract = cancel_contract(request.user, pk)
-        return Response(TrainingContractSerializer(contract).data)
+        item = request_contract_cancel(request.user, pk, request.data.get("reason"))
+        return Response(CancelRequestSerializer(item).data, status=201)
+
+
+class ContractSettleCancelView(APIView):
+    def post(self, request, pk):
+        payload = settle_cancel(
+            request.user,
+            pk,
+            request.data.get("choice"),
+            request.data.get("reason"),
+        )
+        return Response(payload)
+
+
+class CurriculumView(APIView):
+    def get(self, request, pk):
+        rows = curriculum_for(request.user, pk)
+        return Response(CurriculumItemSerializer(rows, many=True).data)
+
+    def post(self, request, pk):
+        item = add_curriculum(
+            request.user,
+            pk,
+            request.data.get("title"),
+            request.data.get("control_title"),
+            request.data.get("control_text"),
+        )
+        return Response(CurriculumItemSerializer(item).data, status=201)
+
+
+class CompanyCatalogView(APIView):
+    def get(self, request):
+        return Response(company_catalog())
+
+
+class CompanyPublicView(APIView):
+    def get(self, request, pk):
+        return Response(company_public(pk))
+
+    def post(self, request, pk):
+        lead = create_company_lead(
+            request.user,
+            pk,
+            request.data.get("kind"),
+            request.data.get("training_request"),
+            request.data.get("cover_letter"),
+        )
+        return Response(CompanyLeadSerializer(lead).data, status=201)
+
+
+class CompanyLeadListView(APIView):
+    def get(self, request):
+        return Response(CompanyLeadSerializer(leads_for_company(request.user), many=True).data)
+
+
+class CancelRequestListView(APIView):
+    def get(self, request):
+        rows = cancel_requests_for(request.user, request.query_params.get("status"))
+        return Response(CancelRequestSerializer(rows, many=True).data)
+
+
+class CancelRequestDecideView(APIView):
+    def post(self, request, pk):
+        item = decide_cancel_request(
+            request.user,
+            pk,
+            request.data.get("action"),
+            request.data.get("note", ""),
+        )
+        return Response(CancelRequestSerializer(item).data)
 
 
 class MilestoneListView(generics.ListAPIView):
@@ -178,6 +264,20 @@ class TaskCreateView(APIView):
         ser.is_valid(raise_exception=True)
         task = create_task(request.user, pk, ser.validated_data)
         return Response(TaskSerializer(task).data, status=201)
+
+
+class TaskFileUploadView(APIView):
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request, pk):
+        record = save_task_file(request.user, pk, request.FILES.get("file"))
+        return Response(TaskFileSerializer(record).data, status=201)
+
+
+class TaskFileDownloadView(APIView):
+    def get(self, request, pk, file_id):
+        record = get_task_file(request.user, pk, file_id)
+        return FileResponse(record.file.open("rb"), as_attachment=True, filename=record.original_name)
 
 
 class TaskUpdateView(APIView):

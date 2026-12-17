@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../../api";
 import { REQUEST_STATUS, labelOf } from "../../labels";
-import { Banner, EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
-import { useApi, useToast } from "../../hooks/useApi";
+import { EmptyState, ErrorText, FilterChips, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { useApi } from "../../hooks/useApi";
 
 const FILTERS = [
   { value: "all", label: "Все" },
@@ -14,23 +13,8 @@ const FILTERS = [
 ];
 
 export default function CompanyRequests() {
-  const [status, setStatus] = useState("all");
+  const [status, setStatus] = useState("open");
   const requests = useApi(status === "all" ? "/training-requests/" : `/training-requests/?status=${status}`);
-  const { msg, flash } = useToast();
-
-  async function closeRequest(id) {
-    if (!window.confirm("Закрыть запрос? Строка останется, новые менторы на него не подберутся.")) return;
-    try {
-      await api(`/training-requests/${id}/`, {
-        method: "PATCH",
-        body: JSON.stringify({ status: "closed" }),
-      });
-      flash("Запрос закрыт");
-      await requests.reload();
-    } catch (err) {
-      flash(String(err.message));
-    }
-  }
 
   if (requests.loading && !requests.data) return <LoadingBlock />;
   const list = requests.data || [];
@@ -40,14 +24,13 @@ export default function CompanyRequests() {
       <PageHeader
         eyebrow="Компания"
         title="Мои запросы"
-        subtitle="Сначала карточка вакансии, затем подбор ментора и контракт."
+        subtitle="По умолчанию открытые. Закрытие и правки — на карточке запроса."
         actions={
           <Link className="btn primary" to="/company/requests/new">
             Создать
           </Link>
         }
       />
-      <Banner>{msg}</Banner>
       <ErrorText onRetry={requests.reload}>{requests.error}</ErrorText>
       <FilterChips value={status} onChange={setStatus} options={FILTERS} />
 
@@ -65,29 +48,14 @@ export default function CompanyRequests() {
                 <div>
                   <strong>{item.title}</strong>
                   <p>
-                    {item.role_to_train || "роль не указана"} · бюджет {item.budget} · людей {item.headcount}
-                  </p>
-                  <p className="hint">
-                    {(item.required_skills || []).map((skill) => `${skill.name} L${skill.level}`).join(", ") || "без тегов"}
+                    {item.role_to_train || "роль не указана"} · бюджет {item.budget}
                   </p>
                 </div>
                 <div className="actions">
                   <StatusPill tone={item.status === "open" ? "hot" : "neutral"}>
                     {labelOf(REQUEST_STATUS, item.status)}
                   </StatusPill>
-                  <Link className="btn" to={`/company/requests/${item.id}`}>
-                    {item.status === "open" ? "Матчи" : "Открыть"}
-                  </Link>
-                  {item.status === "open" && (
-                    <Link className="btn ghost" to={`/company/requests/${item.id}/edit`}>
-                      Изменить
-                    </Link>
-                  )}
-                  {item.status !== "closed" && item.status !== "cancelled" && (
-                    <button type="button" className="btn" onClick={() => closeRequest(item.id)}>
-                      Закрыть
-                    </button>
-                  )}
+                  <Link className="btn" to={`/company/requests/${item.id}`}>Открыть</Link>
                 </div>
               </li>
             ))}

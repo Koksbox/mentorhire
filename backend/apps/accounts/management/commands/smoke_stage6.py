@@ -122,7 +122,15 @@ class Command(BaseCommand):
         enrollments = client.get("/api/enrollments/")
         owned = None
         if enrollments.status_code == 200:
-            owned = next((row for row in enrollments.data if row.get("student") == student_id), None)
+            owned = next(
+                (
+                    row
+                    for row in enrollments.data
+                    if row.get("student") == student_id
+                    and not str(row.get("request_title") or "").startswith("Демо:")
+                ),
+                None,
+            )
         enrollment_id = owned["id"] if owned else None
         if enrollment_id:
             created_task = client.post(
@@ -204,10 +212,21 @@ class Command(BaseCommand):
         own = client.get("/api/contracts/?status=active")
         check("volume contracts", own, {200})
         if own.status_code == 200 and own.data:
-            cid = own.data[0]["id"]
-            first = client.post(f"/api/contracts/{cid}/cancel/")
-            check("cancel own", first, {200})
-            second = client.post(f"/api/contracts/{cid}/cancel/")
+            free = next((row for row in own.data if not row.get("cancel_request")), None)
+            cid = (free or own.data[0])["id"]
+            empty = client.post(f"/api/contracts/{cid}/cancel/", {}, format="json")
+            check("cancel without reason", empty, {400})
+            first = client.post(
+                f"/api/contracts/{cid}/cancel/",
+                {"reason": "Дымовая причина отмены контракта"},
+                format="json",
+            )
+            check("cancel request", first, {201})
+            second = client.post(
+                f"/api/contracts/{cid}/cancel/",
+                {"reason": "Повторная дымовая причина отмены"},
+                format="json",
+            )
             check("cancel twice", second, {400})
 
         token("student_v01", "student123")

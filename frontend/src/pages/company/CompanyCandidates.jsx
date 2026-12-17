@@ -1,79 +1,55 @@
-import { useState } from "react";
-import { api } from "../../api";
-import ProgressTrack from "../../components/ProgressTrack";
-import { Banner, EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
-import { useApi, useToast } from "../../hooks/useApi";
+import { Link } from "react-router-dom";
+import { HIRE_STATUS, labelOf, toneOfStatus } from "../../labels";
+import { EmptyState, ErrorText, LoadingBlock, PageHeader, Panel, StatusPill } from "../../components/ui";
+import { useApi } from "../../hooks/useApi";
 
 export default function CompanyCandidates() {
   const enrollments = useApi("/enrollments/");
-  const { msg, flash } = useToast();
-  const [busy, setBusy] = useState(null);
-
-  async function hireAction(id, action) {
-    setBusy(`${id}-${action}`);
-    try {
-      await api(`/enrollments/${id}/hire/`, {
-        method: "POST",
-        body: JSON.stringify({ action }),
-      });
-      flash(`Решение: ${action}`);
-      await enrollments.reload();
-    } catch (err) {
-      flash(String(err.message));
-    } finally {
-      setBusy(null);
-    }
-  }
 
   if (enrollments.loading) return <LoadingBlock />;
+  const list = [...(enrollments.data || [])].sort(
+    (a, b) => Number(a.status !== "active") - Number(b.status !== "active")
+  );
 
   return (
     <div className="stack-page">
       <PageHeader
-        eyebrow="Компания ↔ студент"
-        title="Кандидаты и найм"
-        subtitle="Вы видите прогресс, проводите интервью и выдаёте оффер. Обучение ведёт ментор."
+        eyebrow="Кандидаты"
+        title="Список"
+        subtitle="Решение по найму — на карточке человека, не в общем списке."
       />
-      <Banner>{msg}</Banner>
-      <ErrorText>{enrollments.error}</ErrorText>
-
-      {(enrollments.data || []).length === 0 ? (
-        <Panel><EmptyState title="Кандидатов пока нет" text="Ментор должен выбрать студентов на контракте" /></Panel>
-      ) : (
-        (enrollments.data || []).map((en) => (
-          <Panel
-            key={en.id}
-            title={en.student_name}
-            subtitle={`${en.request_title} · ментор ${en.mentor_name}`}
-            actions={<StatusPill tone="hot">{en.hire_status}</StatusPill>}
-          >
-            <ProgressTrack hireStatus={en.hire_status} taskProgress={en.task_progress} />
-            {en.progress_note && <p className="hint">{en.progress_note}</p>}
-            <div className="actions" style={{ marginTop: "0.75rem" }}>
-              {["training", "ready"].includes(en.hire_status) && (
-                <button className="btn" disabled={!!busy} onClick={() => hireAction(en.id, "interview")}>
-                  На интервью
-                </button>
-              )}
-              {["ready", "interview"].includes(en.hire_status) && (
-                <button className="btn ok" disabled={!!busy} onClick={() => hireAction(en.id, "offer")}>
-                  Выдать оффер
-                </button>
-              )}
-              {["offered", "interview"].includes(en.hire_status) && (
-                <button className="btn primary" disabled={!!busy} onClick={() => hireAction(en.id, "hire")}>
-                  Принять
-                </button>
-              )}
-              {!["hired", "rejected"].includes(en.hire_status) && (
-                <button className="btn danger" disabled={!!busy} onClick={() => hireAction(en.id, "reject")}>
-                  Отклонить
-                </button>
-              )}
-            </div>
-          </Panel>
-        ))
-      )}
+      <ErrorText onRetry={enrollments.reload}>{enrollments.error}</ErrorText>
+      <Panel accent>
+        {list.length === 0 ? (
+          <EmptyState title="Кандидатов пока нет" text="Ментор выбирает студентов на контракте" />
+        ) : (
+          <ul className="list">
+            {list.map((en) => (
+              <li key={en.id}>
+                <div>
+                  <strong>{en.student_name}</strong>
+                  <p>
+                    {en.request_title}
+                    {en.status === "dropped" ? " · обучение прервано" : ""}
+                  </p>
+                  <p>
+                    {en.task_progress?.total
+                      ? `Принято ${en.task_progress.done} из ${en.task_progress.total}`
+                      : "Задач пока нет"}
+                    {en.task_progress?.submitted ? ` · на проверке ${en.task_progress.submitted}` : ""}
+                  </p>
+                </div>
+                <div className="actions">
+                  <StatusPill tone={toneOfStatus("hire", en.hire_status)}>
+                    {labelOf(HIRE_STATUS, en.hire_status)}
+                  </StatusPill>
+                  <Link className="btn" to={`/company/candidates/${en.id}`}>Открыть</Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

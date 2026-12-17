@@ -8,6 +8,8 @@ export function useInbox(role) {
   const enrollments = useApi("/enrollments/", { enabled: needsWork });
   const requests = useApi("/training-requests/", { enabled: role === "company" });
   const disputes = useApi("/disputes/", { enabled: role === "admin" });
+  const cancellations = useApi("/cancel-requests/?status=pending", { enabled: role === "admin" });
+  const documents = useApi("/documents/?pending_me=1", { enabled: needsWork });
 
   const items = useMemo(() => {
     const contractList = contracts.data || [];
@@ -16,6 +18,7 @@ export function useInbox(role) {
 
     if (role === "company") {
       contractList.forEach((contract) => {
+        if (contract.status !== "active") return;
         (contract.milestones || [])
           .filter((milestone) => milestone.status === "submitted")
           .forEach((milestone) => {
@@ -28,7 +31,7 @@ export function useInbox(role) {
           });
       });
       enrollmentList
-        .filter((enrollment) => ["ready", "interview", "offered"].includes(enrollment.hire_status))
+        .filter((enrollment) => enrollment.status === "active" && ["ready", "interview", "offered"].includes(enrollment.hire_status))
         .forEach((enrollment) => {
           next.push({
             id: `e-${enrollment.id}`,
@@ -50,7 +53,7 @@ export function useInbox(role) {
     }
 
     if (role === "mentor") {
-      enrollmentList.forEach((enrollment) => {
+      enrollmentList.filter((enrollment) => enrollment.status === "active").forEach((enrollment) => {
         (enrollment.tasks || [])
           .filter((task) => task.status === "submitted")
           .forEach((task) => {
@@ -62,7 +65,7 @@ export function useInbox(role) {
             });
           });
       });
-      contractList.forEach((contract) => {
+      contractList.filter((contract) => contract.status === "active").forEach((contract) => {
         (contract.milestones || [])
           .filter((milestone) => milestone.status === "pending")
           .forEach((milestone) => {
@@ -77,7 +80,7 @@ export function useInbox(role) {
     }
 
     if (role === "student") {
-      enrollmentList.forEach((enrollment) => {
+      enrollmentList.filter((enrollment) => enrollment.status === "active").forEach((enrollment) => {
         (enrollment.tasks || [])
           .filter((task) => ["todo", "in_progress", "revision"].includes(task.status))
           .forEach((task) => {
@@ -88,6 +91,17 @@ export function useInbox(role) {
               to: `/student/enrollments/${enrollment.id}`,
             });
           });
+      });
+    }
+
+    if (needsWork) {
+      (documents.data || []).forEach((document) => {
+        next.push({
+          id: `doc-${document.id}`,
+          title: `Подписать: ${document.title}`,
+          text: document.doc_type_label,
+          to: `/${role}/documents/${document.id}`,
+        });
       });
     }
 
@@ -102,22 +116,33 @@ export function useInbox(role) {
             to: `/admin/disputes/${dispute.id}`,
           });
         });
+      (cancellations.data || []).forEach((item) => {
+        next.push({
+          id: `c-${item.id}`,
+          title: `Отмена: ${item.contract_title}`,
+          text: item.reason,
+          to: `/admin/cancellations/${item.id}`,
+        });
+      });
     }
 
     return next;
-  }, [role, contracts.data, enrollments.data, requests.data, disputes.data]);
+  }, [role, contracts.data, enrollments.data, requests.data, disputes.data, cancellations.data, documents.data]);
 
   const loading =
     (needsWork && (contracts.loading || enrollments.loading)) ||
     (role === "company" && requests.loading) ||
-    (role === "admin" && disputes.loading);
-  const error = contracts.error || enrollments.error || requests.error || disputes.error;
+    (role === "admin" && (disputes.loading || cancellations.loading)) ||
+    (needsWork && documents.loading);
+  const error = contracts.error || enrollments.error || requests.error || disputes.error || cancellations.error || documents.error;
 
   function reload() {
     contracts.reload();
     enrollments.reload();
     requests.reload();
     disputes.reload();
+    cancellations.reload();
+    documents.reload();
   }
 
   return { items, loading, error, reload };

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../api";
 import { useAuth } from "../../auth";
 import { CheckboxField, SelectField, TextInput } from "../../components/FormFields";
+import { ReviewList } from "../../components/Reviews";
 import { Banner, ErrorText, LoadingBlock, PageHeader, Panel } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
@@ -25,7 +26,7 @@ const EMPTY = {
 };
 
 export default function CompanyProfile() {
-  const { refreshMe } = useAuth();
+  const { user, refreshMe } = useAuth();
   const profile = useApi("/profiles/company/");
   const meta = useApi("/meta/choices/");
   const { msg, flash } = useToast();
@@ -111,6 +112,7 @@ export default function CompanyProfile() {
           </button>
         </div>
       </form>
+      {user ? <ReviewList userId={user.id} title="Отзывы о компании" /> : null}
     </div>
   );
 }

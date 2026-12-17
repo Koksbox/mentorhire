@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
+import BrandMark from "./BrandMark";
 import SiteFooter from "./SiteFooter";
 import { useInbox } from "../hooks/useInbox";
 import { ROLE_HOME, ROLE_NAV } from "../navConfig";
@@ -50,7 +51,7 @@ export default function AppShell({ role }) {
       <header className="top-nav">
         <div className="top-nav-inner">
           <NavLink to={ROLE_HOME[role] || "/"} className="top-brand" end>
-            <strong>MentorHire</strong>
+            <BrandMark />
           </NavLink>
 
           <nav className="top-links" aria-label="Основная навигация">

@@ -52,6 +52,29 @@ export function logout() {
   localStorage.removeItem("refresh");
 }
 
+export async function uploadFile(path, file) {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers: { ...authHeaders() },
+    body,
+  });
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = { detail: text };
+  }
+  if (!res.ok) {
+    const err = new Error(data?.detail || res.statusText);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
 export async function downloadFile(path, filename) {
   const res = await fetch(`${API_URL}${path}`, { headers: { ...authHeaders() } });
   if (!res.ok) {

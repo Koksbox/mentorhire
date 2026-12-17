@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import BrandMark from "./BrandMark";
 
 const LINKS = [
   { to: "/legal/privacy", label: "Политика ПДн" },
@@ -12,7 +13,7 @@ export default function SiteFooter() {
     <footer className="site-footer">
       <div className="site-footer-inner">
         <div>
-          <strong>MentorHire</strong>
+          <BrandMark />
           <p>Учебный проект. Персональные данные обрабатываются по политике на сайте.</p>
         </div>
         <nav aria-label="Документы">

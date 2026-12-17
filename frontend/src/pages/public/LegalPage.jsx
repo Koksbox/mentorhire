@@ -1,4 +1,5 @@
 import { Link, Navigate, useParams } from "react-router-dom";
+import BrandMark from "../../components/BrandMark";
 import SiteFooter from "../../components/SiteFooter";
 import consent from "../../legal/consent.md?raw";
 import privacy from "../../legal/privacy.md?raw";
@@ -91,7 +92,7 @@ export default function LegalPage() {
     <div className="public-page">
       <header className="public-bar">
         <Link to="/" className="public-logo">
-          MentorHire
+          <BrandMark />
         </Link>
         <Link className="btn ghost" to="/">
           На главную

@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
-import FlowMap from "../../components/FlowMap";
-import { ErrorText, LoadingBlock, PageHeader, Panel, StatGrid } from "../../components/ui";
+import RoleStory from "../../components/RoleStory";
+import { ErrorText, LoadingBlock, PageHeader, StatGrid } from "../../components/ui";
 import { useApi } from "../../hooks/useApi";
 
 export default function AdminDashboard() {
   const stats = useApi("/analytics/admin/");
-  const txs = useApi("/escrow/transactions/");
-  const disputes = useApi("/disputes/");
+  const disputes = useApi("/disputes/?status=open");
+  const cancellations = useApi("/cancel-requests/?status=pending");
 
   if (stats.loading) return <LoadingBlock />;
 
@@ -14,46 +14,27 @@ export default function AdminDashboard() {
     <div className="stack-page">
       <PageHeader
         eyebrow="Админ"
-        title="Аналитика платформы"
-        subtitle="GMV, комиссия, активные контракты и споры — для защиты и мониторинга."
+        title="Обзор"
+        subtitle="Четыре числа. Журнал, споры и навыки — отдельные разделы."
+        actions={<Link className="btn" to="/admin/ledger">Журнал</Link>}
       />
-      <ErrorText>{stats.error}</ErrorText>
-      <FlowMap role="admin" />
-      <StatGrid
+      <RoleStory
         items={[
-          { value: stats.data?.users ?? "—", label: "Пользователи" },
-          { value: stats.data?.active_contracts ?? "—", label: "Активные контракты" },
-          { value: stats.data?.gmv_released ?? "—", label: "GMV released" },
-          { value: stats.data?.platform_commission ?? "—", label: "Комиссия" },
-          { value: stats.data?.disputes_open ?? "—", label: "Открытые споры" },
-          { value: stats.data?.active_enrollments ?? "—", label: "Обучения" },
+          "Спор решает, уйдут деньги ментору или вернутся компании. Пока он открыт, выплата стоит.",
+          "Одобрение отмены платит уже сданные этапы и возвращает остаток резерва.",
+          "Журнал показывает резерв, выплату ментору и комиссию платформы.",
         ]}
       />
-      <div className="grid-2">
-        <Panel title="Последние транзакции" accent>
-          <ul className="list compact">
-            {(txs.data || []).slice(0, 6).map((t) => (
-              <li key={t.id}>
-                <div>
-                  <strong>{t.tx_type} · {t.amount}</strong>
-                  <p>#{t.contract} · {t.status}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="actions" style={{ marginTop: "0.75rem" }}>
-            <Link className="btn" to="/admin/ledger">Весь ledger</Link>
-            <Link className="btn" to="/admin/analytics/gmv">GMV</Link>
-          </div>
-        </Panel>
-        <Panel title="Споры">
-          <p className="hint">Открыто: {(disputes.data || []).filter((d) => d.status === "open").length}</p>
-          <div className="actions">
-            <Link className="btn" to="/admin/disputes">Споры</Link>
-            <Link className="btn" to="/admin/users">Пользователи</Link>
-          </div>
-        </Panel>
-      </div>
+      <ErrorText>{stats.error}</ErrorText>
+      <StatGrid
+        items={[
+          { value: stats.data?.users ?? "—", label: "Пользователи", to: "/admin/users" },
+          { value: stats.data?.active_contracts ?? "—", label: "Активные контракты" },
+          { value: stats.data?.gmv_released ?? "—", label: "Выплачено", to: "/admin/analytics/gmv" },
+          { value: (disputes.data || []).length, label: "Открытые споры", to: "/admin/disputes" },
+          { value: (cancellations.data || []).length, label: "Заявки на отмену", to: "/admin/cancellations" },
+        ]}
+      />
     </div>
   );
 }

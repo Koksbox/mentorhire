@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { login } from "../api";
 import { useAuth } from "../auth";
+import BrandMark from "../components/BrandMark";
 import SiteFooter from "../components/SiteFooter";
 import { ROLE_HOME } from "../navConfig";
 import { useTheme } from "../theme";
@@ -48,6 +49,7 @@ export default function LoginPage() {
       </button>
       <div className="login-scene">
         <section className="login-hero">
+          <BrandMark word={false} className="brand-hero" />
           <p className="eyebrow">Контрактное обучение</p>
           <h1>MentorHire</h1>
           <p className="lede">

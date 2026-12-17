@@ -5,9 +5,25 @@ from decimal import Decimal
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from apps.accounts.models import CompanyProfile, MentorProfile, StudentProfile, User
-from apps.contracts.models import Task, TaskFeedback, TrainingRequest
-from apps.contracts.services import select_mentor, select_student
+from apps.accounts.models import CompanyProfile, MentorProfile, Review, StudentProfile, User
+from apps.accounts.services import leave_review
+from apps.contracts.models import (
+    CompanyLead,
+    CurriculumItem,
+    Enrollment,
+    Task,
+    TaskFeedback,
+    TrainingContract,
+    TrainingRequest,
+)
+from apps.contracts.services import (
+    ContractError,
+    add_curriculum,
+    create_company_lead,
+    select_mentor,
+    select_student,
+)
+from apps.payments.services import submit_milestone
 from apps.skills.models import ProfileSkill, Skill
 
 
@@ -294,8 +310,189 @@ class Command(BaseCommand):
         else:
             self.stdout.write("Demo contract already exists — skipped recreate")
 
+        vacancy = TrainingRequest.objects.filter(
+            company=company_user,
+            title="Junior Django в продуктовую команду",
+        ).first()
+        if vacancy is None:
+            vacancy = TrainingRequest.objects.create(
+                company=company_user,
+                title="Junior Django в продуктовую команду",
+                description="Открытая вакансия: довести кандидата до уверенного junior и рассмотреть в команду.",
+                budget=Decimal("180000.00"),
+                headcount=1,
+                status=TrainingRequest.Status.OPEN,
+                role_to_train="Junior Python/Django Developer",
+                domain="backend",
+                employee_type="new_hire",
+                entry_level=1,
+                target_level=3,
+                skills_focus="Django ORM, REST, PostgreSQL",
+                success_criteria="Учебный сервис и разбор контрольных с ментором",
+            )
+            for slug, level in (("python", 3), ("django", 3), ("postgresql", 2)):
+                ProfileSkill.objects.get_or_create(
+                    training_request=vacancy,
+                    skill=skills[slug],
+                    defaults={"level": level, "owner_type": ProfileSkill.OwnerType.REQUEST},
+                )
+
+        self._curriculum(
+            company_user,
+            tr,
+            "Django ORM",
+            "Запрос списка заказов",
+            "Написать выборку заказов с нужными связями и без лишних обращений к базе.",
+        )
+        self._curriculum(
+            company_user,
+            vacancy,
+            "REST API",
+            "Ручка списка и карточки",
+            "Сделать две ручки: список с фильтром и карточку одной записи, с проверкой прав.",
+        )
+        self._review(
+            students[0],
+            mentor_user,
+            5,
+            "Анна разбирает код по делу и заранее говорит, что будет на контрольной.",
+        )
+        self._review(
+            students[1],
+            company_user,
+            4,
+            "В вакансии понятны роль, уровень и что именно нужно уметь к концу обучения.",
+        )
+        self._review(
+            mentor_user,
+            students[0],
+            5,
+            "Пётр сдаёт работы с пояснением и сам закрывает замечания по контрольной.",
+        )
+        self._review(
+            company_user,
+            mentor_user,
+            5,
+            "Программа и этапы совпадают с тем, что нужно продуктовой команде.",
+        )
+        self._lead(
+            students[2],
+            company_user,
+            "direct",
+            vacancy.id,
+            "Уверен, что React и базовый API уже позволяют подать заявку на продуктовую роль.",
+        )
+        self._lead(
+            students[0],
+            company_user,
+            "mentor_request",
+            vacancy.id,
+            "Прошу подобрать ментора по Django: базу Python уже закрыл, до вакансии не дотягиваю.",
+        )
+        dropped = Enrollment.objects.filter(
+            contract__status=TrainingContract.Status.CANCELLED,
+            status=Enrollment.Status.ACTIVE,
+        ).update(status=Enrollment.Status.DROPPED)
+        if dropped:
+            self.stdout.write(f"Closed {dropped} enrollments on cancelled contracts")
+        self._showcase(company_user, mentor_user, students[0], skills)
+
         self.stdout.write(self.style.SUCCESS("Demo accounts:"))
         self.stdout.write("  admin / admin123")
         self.stdout.write("  company / company123")
         self.stdout.write("  mentor / mentor123")
         self.stdout.write("  student1|student2|student3 / student123")
+
+    def _showcase(self, company_user, mentor_user, student, skills):
+        title = "Демо: junior Django, первый этап"
+        training_request = TrainingRequest.objects.filter(company=company_user, title=title).first()
+        if training_request is None:
+            training_request = TrainingRequest.objects.create(
+                company=company_user,
+                title=title,
+                description="Живой контракт для демонстрации: резерв на месте, первый этап сдан и ждёт оплату.",
+                budget=Decimal("150000.00"),
+                headcount=1,
+                status=TrainingRequest.Status.OPEN,
+                role_to_train="Junior Python/Django Developer",
+                domain="backend",
+                employee_type="new_hire",
+                entry_level=1,
+                target_level=3,
+                skills_focus="Django ORM и одна контрольная на навык",
+                success_criteria="Сдан первый этап и компания его оплатила",
+            )
+            for slug, level in (("python", 3), ("django", 3), ("postgresql", 2)):
+                ProfileSkill.objects.get_or_create(
+                    training_request=training_request,
+                    skill=skills[slug],
+                    defaults={"level": level, "owner_type": ProfileSkill.OwnerType.REQUEST},
+                )
+        self._curriculum(
+            company_user,
+            training_request,
+            "Модели заказа",
+            "Список заказов",
+            "Сделать выборку заказов со связями и без лишних обращений к базе.",
+        )
+        contract = training_request.contracts.exclude(status=TrainingContract.Status.CANCELLED).first()
+        if contract is None:
+            if training_request.status != TrainingRequest.Status.OPEN:
+                training_request.status = TrainingRequest.Status.OPEN
+                training_request.save(update_fields=["status"])
+            contract = select_mentor(training_request, mentor_user, company_user)
+        enrollment = contract.enrollments.filter(student=student).first()
+        if enrollment is None:
+            enrollment = select_student(contract, student, mentor_user)
+        if not enrollment.tasks.filter(title="Список заказов").exists():
+            submitted = Task.objects.create(
+                enrollment=enrollment,
+                title="Список заказов",
+                description="Выборка заказов для контрольной по моделям.",
+                status=Task.Status.SUBMITTED,
+            )
+            TaskFeedback.objects.create(
+                task=submitted,
+                student_submission="Выборка заказов через связанные таблицы, без запроса на каждую строку.",
+            )
+        if not enrollment.tasks.filter(title="Карточка заказа").exists():
+            Task.objects.create(
+                enrollment=enrollment,
+                title="Карточка заказа",
+                description="Одна карточка заказа с проверкой, что запись принадлежит компании.",
+                status=Task.Status.TODO,
+            )
+        milestone = contract.milestones.filter(order=1, status="pending").first()
+        if milestone:
+            submit_milestone(milestone, mentor_user)
+        try:
+            self._curriculum(
+                mentor_user,
+                training_request,
+                "Разбор ревью",
+                "Замечания к выборке",
+                "Ментор добавляет контрольную, если компании её не хватило.",
+            )
+        except ContractError:
+            pass
+        self.stdout.write(self.style.SUCCESS(f"Showcase contract #{contract.id} is ready to pay"))
+
+    def _curriculum(self, user, training_request, title, control_title, control_text):
+        if CurriculumItem.objects.filter(request=training_request, title=title).exists():
+            return
+        add_curriculum(user, training_request.id, title, control_title, control_text)
+
+    def _review(self, author, target, rating, text):
+        if Review.objects.filter(author=author, target=target).exists():
+            return
+        leave_review(author, target.id, rating, text)
+
+    def _lead(self, student, company, kind, request_id, letter):
+        if CompanyLead.objects.filter(
+            student=student,
+            company=company,
+            training_request_id=request_id,
+            kind=kind,
+        ).exists():
+            return
+        create_company_lead(student, company.id, kind, request_id, letter)

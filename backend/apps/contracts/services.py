@@ -1,4 +1,5 @@
 from decimal import Decimal
+from pathlib import Path
 
 from django.conf import settings
 from django.db import transaction
@@ -11,6 +12,9 @@ from apps.payments.services import fund_escrow, get_or_create_escrow, refund_hel
 from .models import (
     ContractMilestone,
     Enrollment,
+    CancelRequest,
+    CompanyLead,
+    CurriculumItem,
     StudentApplication,
     TrainingContract,
     TrainingRequest,
@@ -142,10 +146,17 @@ def select_student(contract: TrainingContract, student: User, mentor: User) -> E
         mentor=mentor,
         status=Enrollment.Status.ACTIVE,
     )
-    from apps.documents.services import create_training_consent
+    from apps.documents.services import create_training_consent, create_work_report
 
     create_training_consent(enrollment, created_by=mentor)
+    create_work_report(enrollment, created_by=enrollment.student)
     return enrollment
+
+
+def _drop_active_enrollments(contract):
+    contract.enrollments.filter(status=Enrollment.Status.ACTIVE).update(
+        status=Enrollment.Status.DROPPED
+    )
 
 
 def _cap(qs):
@@ -234,7 +245,7 @@ def save_request(company, validated, instance=None):
 def contracts_for(user, status=None):
     qs = TrainingContract.objects.select_related(
         "request", "company", "mentor"
-    ).prefetch_related("milestones", "escrow")
+    ).prefetch_related("milestones", "escrow", "cancel_requests", "cancel_requests__requested_by")
     if user.role == User.Role.COMPANY:
         qs = qs.filter(company=user)
     elif user.role == User.Role.MENTOR:
@@ -254,7 +265,7 @@ def contracts_for(user, status=None):
 def get_contract(user, pk):
     contract = (
         TrainingContract.objects.select_related("request", "company", "mentor", "escrow")
-        .prefetch_related("milestones")
+        .prefetch_related("milestones", "cancel_requests", "cancel_requests__requested_by")
         .filter(pk=pk)
         .first()
     )
@@ -299,12 +310,13 @@ def cancel_contract(user, pk):
     contract = TrainingContract.objects.select_for_update().filter(pk=pk).first()
     if contract is None:
         raise ContractError("Контракт не найден", status=404)
-    if user.id not in (contract.company_id, contract.mentor_id) and not user.is_staff:
-        raise ContractError("Отменить контракт может компания или ментор", status=403)
+    if user.role != User.Role.ADMIN and not user.is_staff:
+        raise ContractError("Контракт отменяет администратор", status=403)
     if contract.status == TrainingContract.Status.CANCELLED:
         raise ContractError("Контракт уже отменён")
     contract.status = TrainingContract.Status.CANCELLED
     contract.save(update_fields=["status"])
+    _drop_active_enrollments(contract)
     from apps.payments.models import EscrowAccount
 
     escrow = EscrowAccount.objects.filter(contract=contract).first()
@@ -312,6 +324,71 @@ def cancel_contract(user, pk):
     if escrow and escrow.held_amount > 0 and not already_refunded:
         refund_held(contract, user, event_id=f"cancel-{contract.pk}")
     return contract
+
+
+def _pending_cancel(contract):
+    return contract.cancel_requests.filter(status=CancelRequest.Status.PENDING).first()
+
+
+@transaction.atomic
+def request_contract_cancel(user, pk, reason):
+    reason = (reason or "").strip()
+    if len(reason) < 10:
+        raise ContractError("Опишите причину отмены")
+    contract = TrainingContract.objects.select_for_update().filter(pk=pk).first()
+    if contract is None:
+        raise ContractError("Контракт не найден", status=404)
+    if user.id not in (contract.company_id, contract.mentor_id):
+        raise ContractError("Заявку подаёт компания или ментор этого контракта", status=403)
+    if contract.status == TrainingContract.Status.CANCELLED:
+        raise ContractError("Контракт уже отменён")
+    if contract.status == TrainingContract.Status.COMPLETED:
+        raise ContractError("Завершённый контракт не отменяют")
+    if _pending_cancel(contract):
+        raise ContractError("Заявка на отмену уже отправлена")
+    return CancelRequest.objects.create(contract=contract, requested_by=user, reason=reason)
+
+
+def cancel_requests_for(user, status=None):
+    if user.role != User.Role.ADMIN and not user.is_staff:
+        raise ContractError("Заявки на отмену видит администратор", status=403)
+    qs = CancelRequest.objects.select_related(
+        "contract", "contract__request", "contract__company", "contract__mentor", "requested_by"
+    ).order_by("-id")
+    allowed = {"pending", "approved", "rejected"}
+    if status:
+        if status not in allowed:
+            raise ContractError("Неизвестный status")
+        qs = qs.filter(status=status)
+    return qs[:LIST_CAP]
+
+
+@transaction.atomic
+def decide_cancel_request(user, pk, action, note=""):
+    if user.role != User.Role.ADMIN and not user.is_staff:
+        raise ContractError("Решение принимает администратор", status=403)
+    item = (
+        CancelRequest.objects.select_for_update()
+        .select_related("contract")
+        .filter(pk=pk)
+        .first()
+    )
+    if item is None:
+        raise ContractError("Заявка не найдена", status=404)
+    if item.status != CancelRequest.Status.PENDING:
+        raise ContractError("Заявка уже рассмотрена")
+    if action == "approve":
+        close_paying_completed(user, item.contract)
+        item.status = CancelRequest.Status.APPROVED
+    elif action == "reject":
+        item.status = CancelRequest.Status.REJECTED
+    else:
+        raise ContractError("action должен быть approve или reject")
+    item.decision_note = (note or "").strip()
+    item.decided_by = user
+    item.decided_at = timezone.now()
+    item.save()
+    return item
 
 
 def applications_for_contract(user, pk):
@@ -335,7 +412,7 @@ def my_applications(user, status=None):
 def _enrollment_qs(user):
     qs = Enrollment.objects.select_related(
         "student", "mentor", "contract", "contract__company", "contract__request"
-    ).prefetch_related("tasks", "tasks__feedback", "contract__milestones")
+    ).prefetch_related("tasks", "tasks__feedback", "tasks__files", "contract__milestones")
     if user.role == User.Role.MENTOR:
         return qs.filter(mentor=user)
     if user.role == User.Role.STUDENT:
@@ -415,8 +492,8 @@ def update_task(user, pk, data):
             raise ContractError("Студент не ставит задаче done или revision", status=403)
         if "student_submission" in data or data.get("status") == Task.Status.SUBMITTED:
             text = (data.get("student_submission") or feedback.student_submission or "").strip()
-            if not text:
-                raise ContractError("Пустой текст сдачи не сохраняется")
+            if not text and not task.files.exists():
+                raise ContractError("Нужен текст или файл")
             if task.status not in (
                 Task.Status.TODO,
                 Task.Status.IN_PROGRESS,
@@ -466,6 +543,65 @@ def update_task(user, pk, data):
             task.status = Task.Status.REVISION
             task.save(update_fields=["status"])
     return task
+
+
+TASK_FILE_EXT = {
+    ".pdf", ".png", ".jpg", ".jpeg", ".webp", ".gif",
+    ".txt", ".md", ".zip", ".doc", ".docx", ".py", ".csv",
+}
+TASK_FILE_MAX = 8 * 1024 * 1024
+TASK_FILE_LIMIT = 5
+
+
+def save_task_file(user, task_id, uploaded):
+    from .models import Task, TaskFile
+
+    task = Task.objects.select_related("enrollment").filter(pk=task_id).first()
+    if task is None or task.enrollment.student_id != user.id:
+        raise ContractError("Задача не найдена", status=404)
+    if task.status not in (
+        Task.Status.TODO,
+        Task.Status.IN_PROGRESS,
+        Task.Status.REVISION,
+    ):
+        raise ContractError("Файл можно приложить, пока задача не сдана")
+    if uploaded is None:
+        raise ContractError("Файл не выбран")
+    if uploaded.size <= 0:
+        raise ContractError("Пустой файл не сохраняется")
+    if uploaded.size > TASK_FILE_MAX:
+        raise ContractError("Файл больше 8 МБ")
+    ext = Path(uploaded.name or "").suffix.lower()
+    if ext not in TASK_FILE_EXT:
+        raise ContractError("Такой тип файла не принимается")
+    if task.files.count() >= TASK_FILE_LIMIT:
+        raise ContractError("К задаче можно приложить не больше 5 файлов")
+    name = Path(uploaded.name).name.replace("\x00", "").replace('"', "").replace("\r", "").replace("\n", "")[:180]
+    if not name:
+        raise ContractError("У файла нет имени")
+    return TaskFile.objects.create(
+        task=task,
+        uploaded_by=user,
+        file=uploaded,
+        original_name=name,
+        size=uploaded.size,
+    )
+
+
+def get_task_file(user, task_id, file_id):
+    from .models import TaskFile
+
+    record = (
+        TaskFile.objects.select_related("task__enrollment")
+        .filter(pk=file_id, task_id=task_id)
+        .first()
+    )
+    if record is None:
+        raise ContractError("Файл не найден", status=404)
+    enrollment = record.task.enrollment
+    if user.id not in (enrollment.student_id, enrollment.mentor_id) and not user.is_staff:
+        raise ContractError("Файл не найден", status=404)
+    return record
 
 
 def delete_task(user, pk):
@@ -520,4 +656,257 @@ def hire_action(user, pk, action, note=""):
         create_offer_letter(enrollment, created_by=user)
         create_completion_cert(enrollment, created_by=user)
     return enrollment
+
+
+def _can_edit_curriculum(user, training_request):
+    if training_request.company_id == user.id or user.is_staff or user.role == User.Role.ADMIN:
+        return True
+    if user.role != User.Role.MENTOR:
+        return False
+    return TrainingContract.objects.filter(
+        request=training_request,
+        mentor=user,
+    ).exclude(status=TrainingContract.Status.CANCELLED).exists()
+
+
+def curriculum_for(user, request_id):
+    training_request = TrainingRequest.objects.filter(pk=request_id).first()
+    if training_request is None or not _can_edit_curriculum(user, training_request):
+        if user.role == User.Role.STUDENT:
+            enrolled = Enrollment.objects.filter(
+                student=user,
+                contract__request_id=request_id,
+            ).exists()
+            if not enrolled:
+                raise ContractError("Программа не найдена", status=404)
+        elif training_request is None or not _can_edit_curriculum(user, training_request):
+            raise ContractError("Программа не найдена", status=404)
+    return CurriculumItem.objects.filter(request_id=request_id).select_related("created_by")
+
+
+def add_curriculum(user, request_id, title, control_title, control_text):
+    title = (title or "").strip()
+    control_title = (control_title or "").strip()
+    control_text = (control_text or "").strip()
+    if not title or not control_title or len(control_text) < 5:
+        raise ContractError("Нужны навык, название контрольной и её условие")
+    training_request = TrainingRequest.objects.filter(pk=request_id).first()
+    if training_request is None or not _can_edit_curriculum(user, training_request):
+        raise ContractError("Программу задаёт компания или ментор контракта", status=403)
+    return CurriculumItem.objects.create(
+        request=training_request,
+        title=title,
+        control_title=control_title,
+        control_text=control_text,
+        created_by=user,
+    )
+
+
+@transaction.atomic
+def close_paying_completed(actor, contract):
+    from apps.payments.models import EscrowAccount
+    from apps.payments.services import EscrowError, approve_and_release_milestone
+
+    contract = TrainingContract.objects.select_for_update().filter(pk=contract.pk).first()
+    if contract is None:
+        raise ContractError("Контракт не найден", status=404)
+    if actor.role != User.Role.ADMIN and not actor.is_staff and actor.id != contract.company_id:
+        raise ContractError("Прошедшие этапы оплачивает компания", status=403)
+    if contract.status == TrainingContract.Status.CANCELLED:
+        raise ContractError("Контракт уже отменён")
+    if contract.status == TrainingContract.Status.COMPLETED:
+        raise ContractError("Контракт уже завершён")
+    escrow = EscrowAccount.objects.filter(contract=contract).first()
+    if escrow and escrow.status == EscrowAccount.Status.FROZEN:
+        raise ContractError("Средства заморожены спором. Сначала закройте спор.")
+    for milestone in contract.milestones.filter(status=ContractMilestone.Status.SUBMITTED):
+        try:
+            approve_and_release_milestone(
+                milestone,
+                actor,
+                event_id=f"cancel-pay-{contract.pk}-m{milestone.pk}",
+            )
+        except EscrowError as exc:
+            raise ContractError(str(exc)) from exc
+    contract.refresh_from_db()
+    if contract.status == TrainingContract.Status.COMPLETED:
+        return contract
+    escrow = EscrowAccount.objects.filter(contract=contract).first()
+    if escrow and escrow.held_amount > 0:
+        refund_held(contract, actor, event_id=f"cancel-rest-{contract.pk}")
+    contract.status = TrainingContract.Status.CANCELLED
+    contract.save(update_fields=["status"])
+    _drop_active_enrollments(contract)
+    return contract
+
+
+@transaction.atomic
+def settle_cancel(user, pk, choice, reason):
+    reason = (reason or "").strip()
+    if len(reason) < 10:
+        raise ContractError("Опишите причину отмены")
+    contract = TrainingContract.objects.select_for_update().filter(pk=pk).first()
+    if contract is None:
+        raise ContractError("Контракт не найден", status=404)
+    if user.id != contract.company_id and not user.is_staff:
+        raise ContractError("Платит или оспаривает компания", status=403)
+    pending = _pending_cancel(contract)
+    if choice == "pay":
+        close_paying_completed(user, contract)
+        if pending:
+            pending.status = CancelRequest.Status.APPROVED
+            pending.decision_note = "Компания оплатила пройденные этапы"
+            pending.decided_by = user
+            pending.decided_at = timezone.now()
+            pending.save()
+        return {"choice": "pay", "contract_id": contract.pk}
+    if choice == "dispute":
+        from apps.disputes.services import open_dispute
+
+        dispute = open_dispute(user, contract.pk, None, reason)
+        if pending:
+            pending.status = CancelRequest.Status.REJECTED
+            pending.decision_note = "Компания открыла спор вместо отмены"
+            pending.decided_by = user
+            pending.decided_at = timezone.now()
+            pending.save()
+        return {"choice": "dispute", "dispute_id": dispute.pk}
+    raise ContractError("choice должен быть pay или dispute")
+
+
+def company_catalog():
+    from apps.accounts.models import CompanyProfile
+
+    profiles = CompanyProfile.objects.select_related("user").filter(user__is_active=True).order_by("company_name")
+    rows = []
+    for profile in profiles:
+        open_count = TrainingRequest.objects.filter(
+            company=profile.user,
+            status=TrainingRequest.Status.OPEN,
+        ).count()
+        rows.append(
+            {
+                "id": profile.user_id,
+                "company_name": profile.company_name,
+                "city": profile.city,
+                "description": profile.description,
+                "industry_label": profile.get_industry_display(),
+                "open_requests": open_count,
+            }
+        )
+    return rows
+
+
+def company_public(company_id):
+    from apps.accounts.models import CompanyProfile, Review
+
+    profile = CompanyProfile.objects.select_related("user").filter(user_id=company_id, user__is_active=True).first()
+    if profile is None:
+        raise ContractError("Компания не найдена", status=404)
+    requests = TrainingRequest.objects.filter(
+        company=profile.user,
+        status=TrainingRequest.Status.OPEN,
+    ).order_by("-created_at")
+    mentors = []
+    seen = {}
+    contracts = (
+        TrainingContract.objects.filter(company=profile.user)
+        .exclude(status=TrainingContract.Status.CANCELLED)
+        .select_related("mentor", "mentor__mentor_profile")
+    )
+    for contract in contracts:
+        bucket = seen.setdefault(
+            contract.mentor_id,
+            {
+                "id": contract.mentor_id,
+                "name": contract.mentor.display_name or contract.mentor.username,
+                "rating": str(getattr(getattr(contract.mentor, "mentor_profile", None), "rating", "")),
+                "contracts": 0,
+            },
+        )
+        bucket["contracts"] += 1
+    mentors = sorted(seen.values(), key=lambda item: item["contracts"], reverse=True)
+    reviews = Review.objects.filter(target=profile.user).select_related("author")
+    return {
+        "id": profile.user_id,
+        "company_name": profile.company_name,
+        "description": profile.description,
+        "what_we_do": profile.what_we_do,
+        "city": profile.city,
+        "website": profile.website,
+        "industry_label": profile.get_industry_display(),
+        "roles_to_train": profile.roles_to_train,
+        "skills_looking_for": profile.skills_looking_for,
+        "training_goals": profile.training_goals,
+        "requests": [
+            {
+                "id": item.id,
+                "title": item.title,
+                "role_to_train": item.role_to_train,
+                "budget": str(item.budget),
+                "headcount": item.headcount,
+            }
+            for item in requests
+        ],
+        "mentors": mentors,
+        "reviews": [
+            {
+                "id": review.id,
+                "author_name": review.author.display_name or review.author.username,
+                "rating": review.rating,
+                "text": review.text,
+                "created_at": review.created_at,
+            }
+            for review in reviews
+        ],
+    }
+
+
+def create_company_lead(user, company_id, kind, request_id, cover_letter):
+    if user.role != User.Role.STUDENT:
+        raise ContractError("Заявку в компанию подаёт студент", status=403)
+    if kind not in (CompanyLead.Kind.DIRECT, CompanyLead.Kind.MENTOR_REQUEST):
+        raise ContractError("kind: direct или mentor_request")
+    cover_letter = (cover_letter or "").strip()
+    if len(cover_letter) < 10:
+        raise ContractError("Напишите, почему вам подходит эта компания")
+    from apps.accounts.models import CompanyProfile
+
+    profile = CompanyProfile.objects.filter(user_id=company_id, user__is_active=True).first()
+    if profile is None:
+        raise ContractError("Компания не найдена", status=404)
+    training_request = None
+    if request_id:
+        training_request = TrainingRequest.objects.filter(
+            pk=request_id,
+            company_id=company_id,
+            status=TrainingRequest.Status.OPEN,
+        ).first()
+        if training_request is None:
+            raise ContractError("Открытая вакансия не найдена", status=404)
+    if kind == CompanyLead.Kind.MENTOR_REQUEST and training_request is None:
+        raise ContractError("Для подбора ментора выберите открытую вакансию")
+    exists = CompanyLead.objects.filter(
+        student=user,
+        company_id=company_id,
+        training_request=training_request,
+        kind=kind,
+    ).exists()
+    if exists:
+        raise ContractError("Такая заявка уже отправлена")
+    return CompanyLead.objects.create(
+        company_id=company_id,
+        student=user,
+        training_request=training_request,
+        kind=kind,
+        cover_letter=cover_letter,
+    )
+
+
+def leads_for_company(user):
+    if user.role != User.Role.COMPANY and not user.is_staff:
+        raise ContractError("Обращения видит компания", status=403)
+    return CompanyLead.objects.filter(company=user).select_related(
+        "student", "training_request"
+    ).order_by("-id")[:LIST_CAP]
 

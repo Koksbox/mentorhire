@@ -21,6 +21,8 @@ export const MILESTONE_STATUS = {
   pending: "Ещё не сдан",
   submitted: "Ждёт подтверждения",
   approved: "Оплачен",
+  released: "Выплачен",
+  disputed: "Спор",
   rejected: "Отклонён",
 };
 
@@ -71,7 +73,7 @@ export function toneOfStatus(kind, value) {
   }
   if (kind === "milestone") {
     if (value === "submitted") return "hot";
-    if (value === "approved") return "ok";
+    if (value === "approved" || value === "released") return "ok";
     if (value === "rejected") return "danger";
     return "neutral";
   }

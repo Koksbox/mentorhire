@@ -35,6 +35,35 @@ class User(AbstractUser):
         return self.display_name or self.username
 
 
+class Review(models.Model):
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="reviews_written",
+    )
+    target = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="reviews_received",
+    )
+    rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    text = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["author", "target"], name="review_one_per_pair"),
+            models.CheckConstraint(
+                check=models.Q(rating__gte=1, rating__lte=5),
+                name="review_rating_range",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Review {self.author_id} → {self.target_id}"
+
+
 class CompanyProfile(models.Model):
     """Что делает компания, кого учит, какие навыки и до какого уровня."""
 

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../api";
 import { useAuth } from "../../auth";
 import { SelectField, TextInput } from "../../components/FormFields";
+import { ReviewList } from "../../components/Reviews";
 import { Banner, ErrorText, LoadingBlock, PageHeader, Panel } from "../../components/ui";
 import { useApi, useToast } from "../../hooks/useApi";
 
@@ -27,7 +28,7 @@ const EMPTY = {
 };
 
 export default function StudentProfile() {
-  const { refreshMe } = useAuth();
+  const { user, refreshMe } = useAuth();
   const profile = useApi("/profiles/student/");
   const meta = useApi("/meta/choices/");
   const { msg, flash } = useToast();
@@ -110,6 +111,7 @@ export default function StudentProfile() {
         <p className="hint">Самооценка стека — на отдельном экране. Ментор смотрит её при отборе.</p>
         <Link className="btn" to="/student/skills">Открыть навыки</Link>
       </Panel>
+      {user ? <ReviewList userId={user.id} title="Отзывы о студенте" /> : null}
     </div>
   );
 }

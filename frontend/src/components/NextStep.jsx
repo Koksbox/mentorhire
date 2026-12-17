@@ -24,21 +24,26 @@ export default function NextStep({ step, tone = "accent" }) {
   );
 }
 
+function liveEnrollments(enrollments) {
+  return enrollments.filter((item) => item.status === "active");
+}
+
 export function companyNextStep({ requests = [], contracts = [], enrollments = [] }) {
-  const waitingPay = contracts.flatMap((c) =>
-    (c.milestones || []).filter((m) => m.status === "submitted")
-  );
+  const current = liveEnrollments(enrollments);
+  const waitingPay = contracts
+    .filter((c) => c.status === "active")
+    .flatMap((c) => (c.milestones || []).filter((m) => m.status === "submitted"));
   if (waitingPay.length) {
     return {
       eyebrow: "Срочно",
-      title: `Подтвердите ${waitingPay.length} этап(а) к оплате`,
+      title: waitingPay.length === 1 ? "Подтвердите этап к оплате" : `Подтвердите ${waitingPay.length} этапа к оплате`,
       text: "Ментор сдал работу — без вашего подтверждения выплата не уйдёт.",
       cta: "К контрактам",
       to: "/company/contracts",
     };
   }
 
-  const hireReady = enrollments.filter((e) =>
+  const hireReady = current.filter((e) =>
     ["ready", "interview", "offered"].includes(e.hire_status)
   );
   if (hireReady.length) {
@@ -92,25 +97,27 @@ export function companyNextStep({ requests = [], contracts = [], enrollments = [
 }
 
 export function mentorNextStep({ contracts = [], enrollments = [] }) {
-  const reviews = enrollments.flatMap((e) =>
+  const current = liveEnrollments(enrollments);
+  const activeContracts = contracts.filter((c) => c.status === "active");
+  const reviews = current.flatMap((e) =>
     (e.tasks || []).filter((t) => t.status === "submitted")
   );
   if (reviews.length) {
     return {
       eyebrow: "Ревью",
-      title: `${reviews.length} работ(ы) ждут вашей проверки`,
+      title: reviews.length === 1 ? "Одна работа ждёт проверки" : `${reviews.length} работы ждут проверки`,
       text: "Примите или верните на доработку — без этого студент не двигается.",
       cta: "К обучению",
       to: "/mentor/teaching",
     };
   }
 
-  const toSubmit = contracts.flatMap((c) =>
+  const toSubmit = activeContracts.flatMap((c) =>
     (c.milestones || []).filter((m) => m.status === "pending")
   );
-  const hasStudents = enrollments.length > 0;
+  const hasStudents = current.length > 0;
 
-  if (!contracts.length) {
+  if (!activeContracts.length && !contracts.length) {
     return {
       eyebrow: "Ожидание",
       title: "Пока нет контрактов от компаний",
@@ -130,7 +137,7 @@ export function mentorNextStep({ contracts = [], enrollments = [] }) {
     };
   }
 
-  const training = enrollments.filter((e) => e.hire_status === "training");
+  const training = current.filter((e) => e.hire_status === "training");
   if (training.length) {
     const noTasks = training.filter((e) => !(e.tasks || []).length);
     if (noTasks.length) {
@@ -164,21 +171,26 @@ export function mentorNextStep({ contracts = [], enrollments = [] }) {
 }
 
 export function studentNextStep({ contracts = [], enrollments = [] }) {
-  const openTasks = enrollments.flatMap((e) =>
+  const current = liveEnrollments(enrollments);
+  const openTasks = current.flatMap((e) =>
     (e.tasks || []).filter((t) => ["todo", "in_progress", "revision"].includes(t.status))
   );
   if (openTasks.length) {
     const needsFix = openTasks.some((t) => t.status === "revision");
     return {
       eyebrow: needsFix ? "Доработка" : "Задачи",
-      title: needsFix ? "Ментор вернул работу — исправьте и сдайте снова" : `У вас ${openTasks.length} открытых задач`,
+      title: needsFix
+        ? "Ментор вернул работу — исправьте и сдайте снова"
+        : openTasks.length === 1
+          ? "Одна задача ждёт сдачи"
+          : `Открытых задач: ${openTasks.length}`,
       text: "Сдайте результат ментору — компания увидит прогресс позже.",
       cta: "К обучению",
       to: "/student/learning",
     };
   }
 
-  const waitingReview = enrollments.flatMap((e) =>
+  const waitingReview = current.flatMap((e) =>
     (e.tasks || []).filter((t) => t.status === "submitted")
   );
   if (waitingReview.length) {
@@ -191,7 +203,7 @@ export function studentNextStep({ contracts = [], enrollments = [] }) {
     };
   }
 
-  if (!enrollments.length) {
+  if (!current.length) {
     const available = contracts.filter((c) => c.status === "active");
     if (available.length) {
       return {
@@ -211,7 +223,7 @@ export function studentNextStep({ contracts = [], enrollments = [] }) {
     };
   }
 
-  const stage = enrollments[0]?.hire_status;
+  const stage = current[0]?.hire_status;
   if (["ready", "interview", "offered"].includes(stage)) {
     return {
       eyebrow: "Найм",
